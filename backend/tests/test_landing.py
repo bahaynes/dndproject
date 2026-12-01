@@ -644,3 +644,19 @@ class TestLandingCardsAndMap:
         # Unpublishing hides the map image too.
         client.put("/api/landing/current", json={"slug": "frontier", "is_published": False}, headers=admin_auth_headers)
         assert client.get("/api/landing/by-slug/frontier/map-image").status_code == 404
+
+
+class TestMyCampaignLanding:
+    def test_members_find_their_published_page(self, client, campaign, admin_auth_headers, player_auth_headers):
+        assert client.get("/api/landing/mine").status_code == 401
+        assert client.get("/api/landing/mine", headers=player_auth_headers).status_code == 404
+        client.put("/api/landing/current", json={"slug": "frontier", "is_published": False}, headers=admin_auth_headers)
+        assert client.get("/api/landing/mine", headers=player_auth_headers).status_code == 404
+        client.put(
+            "/api/landing/current",
+            json={"slug": "frontier", "is_published": True, "title": "Frontier"},
+            headers=admin_auth_headers,
+        )
+        r = client.get("/api/landing/mine", headers=player_auth_headers)
+        assert r.status_code == 200
+        assert r.json() == {"slug": "frontier", "title": "Frontier", "discord_invite_url": None}

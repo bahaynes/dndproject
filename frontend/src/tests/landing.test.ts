@@ -158,6 +158,28 @@ describe('CampaignLanding component', () => {
 	});
 });
 
+describe('CampaignLanding getting started', () => {
+	test('shows the walkthrough with the campaign invite, and the hero jumps to it', () => {
+		render(CampaignLanding, { landing: sampleLanding });
+		expect(
+			screen.getByRole('heading', { name: 'From Zero to Your First Session' })
+		).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Accept the invite' })).toHaveAttribute(
+			'href',
+			'https://discord.gg/rattleguard'
+		);
+		expect(screen.getByRole('link', { name: 'How to Start' })).toHaveAttribute(
+			'href',
+			'#getting-started-heading'
+		);
+	});
+
+	test('the DM can hide it', () => {
+		render(CampaignLanding, { landing: { ...sampleLanding, show_how_it_works: false } });
+		expect(screen.queryByRole('heading', { name: 'From Zero to Your First Session' })).toBeNull();
+	});
+});
+
 describe('CampaignLanding cards and map', () => {
 	test('renders people, places with map pins, gallery, and preview image overrides', () => {
 		const { container } = render(CampaignLanding, {

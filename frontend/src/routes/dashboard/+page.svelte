@@ -55,15 +55,19 @@
 		showCreateCharModal = true;
 	}
 
+	let campaignPageSlug: string | null = null;
+
 	async function loadData() {
-		const [s, sessions, missions, chars, maps] = await Promise.all([
+		const [s, sessions, missions, chars, maps, page] = await Promise.all([
 			api('GET', '/ship/').catch(() => null),
 			api('GET', '/sessions/').catch(() => []),
 			api('GET', '/missions/').catch(() => []),
 			api('GET', '/characters/').catch(() => []),
-			api('GET', '/maps/').catch(() => [])
+			api('GET', '/maps/').catch(() => []),
+			api('GET', '/landing/mine').catch(() => null)
 		]);
 		bulletin = s;
+		campaignPageSlug = page?.slug ?? null;
 		myCharacters = chars ?? [];
 		const all: GameSessionWithPlayers[] = sessions ?? [];
 		upcomingSessions = all
@@ -179,7 +183,12 @@
 					<div class="panel max-w-sm px-4 py-3">
 						<p class="section-label mb-1">Campaign Bulletin</p>
 						<p class="text-sm text-base-content/85">{bulletin.motd}</p>
+						{#if campaignPageSlug}
+							<a href="/c/{campaignPageSlug}" class="mt-2 inline-block text-xs text-primary hover:underline">Campaign page &amp; how to start →</a>
+						{/if}
 					</div>
+				{:else if campaignPageSlug}
+					<a href="/c/{campaignPageSlug}" class="text-xs text-primary hover:underline">Campaign page &amp; how to start →</a>
 				{/if}
 			</div>
 		</div>

@@ -3,6 +3,7 @@
 	import { safeExternalUrl } from '$lib/utils/url';
 	import MarkdownRenderer from '$lib/components/MarkdownRenderer.svelte';
 	import LandingMap from '$lib/components/LandingMap.svelte';
+	import GettingStarted from '$lib/components/GettingStarted.svelte';
 	import type { PublicLandingCard, PublicLandingPage } from '$lib/types';
 
 	export let landing: PublicLandingPage;
@@ -140,44 +141,65 @@
 				{/if}
 
 				{#if landing.show_how_it_works}
-					<a href="/docs" class="btn btn-outline btn-lg">How It Works</a>
+					<a href="#getting-started-heading" class="btn btn-outline btn-lg">How to Start</a>
 				{/if}
 			</div>
 		</div>
 	</section>
 
 	<div class="page-container space-y-12">
-		<!-- World Stats Strip -->
-		{#if landing.show_world_stats && landing.world_stats}
-			<section aria-labelledby="world-stats-heading">
-				<h2 id="world-stats-heading" class="sr-only">Campaign Snapshot</h2>
-				<dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-					<div class="panel p-4 text-center">
-						<dt class="section-label">Active Adventurers</dt>
-						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
-							{landing.world_stats.active_characters}
-						</dd>
-					</div>
-					<div class="panel p-4 text-center">
-						<dt class="section-label">Hexes Explored</dt>
-						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
-							{landing.world_stats.discovered_hexes}
-						</dd>
-					</div>
-					<div class="panel p-4 text-center">
-						<dt class="section-label">Expeditions Run</dt>
-						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
-							{landing.world_stats.completed_sessions}
-						</dd>
-					</div>
-					<div class="panel p-4 text-center">
-						<dt class="section-label">Upcoming Tables</dt>
-						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
-							{landing.world_stats.upcoming_sessions}
-						</dd>
-					</div>
-				</dl>
+		<!-- Gallery: alternating image/text bands -->
+		{#if gallery.length > 0}
+			<section aria-labelledby="gallery-heading" class="space-y-8">
+				<h2 id="gallery-heading" class="sr-only">The World</h2>
+				{#each gallery as shot, i (shot.id)}
+					{@const src = cardImage(shot)}
+					<article class="grid grid-cols-1 items-center gap-6 md:grid-cols-2">
+						{#if src}
+							<img
+								{src}
+								alt={shot.image_alt ?? ''}
+								loading="lazy"
+								class="aspect-video w-full rounded-lg border border-base-content/10 object-cover {i %
+								2
+									? 'md:order-2'
+									: ''}"
+							/>
+						{/if}
+						<div class={src ? '' : 'md:col-span-2'}>
+							<h3 class="text-2xl font-[var(--font-cinzel)] font-semibold text-base-content">
+								{shot.title}
+							</h3>
+							{#if shot.subtitle}
+								<p class="mt-1 text-sm text-primary">{shot.subtitle}</p>
+							{/if}
+							{#if shot.body}
+								<p class="mt-3 leading-relaxed text-base-content/80">{shot.body}</p>
+							{/if}
+						</div>
+					</article>
+				{/each}
 			</section>
+		{/if}
+
+		<!-- Campaign Primer / Lore -->
+		{#if landing.body_markdown?.trim()}
+			<section aria-labelledby="campaign-primer-heading">
+				<h2
+					id="campaign-primer-heading"
+					class="mb-4 text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
+				>
+					About the Campaign
+				</h2>
+				<div class="panel p-6 sm:p-8">
+					<MarkdownRenderer content={landing.body_markdown} />
+				</div>
+			</section>
+		{/if}
+
+		<!-- Getting started -->
+		{#if landing.show_how_it_works}
+			<GettingStarted discordInviteUrl={landing.discord_invite_url} />
 		{/if}
 
 		<!-- Upcoming Open Tables -->
@@ -234,21 +256,6 @@
 							</footer>
 						</article>
 					{/each}
-				</div>
-			</section>
-		{/if}
-
-		<!-- Campaign Primer / Lore -->
-		{#if landing.body_markdown?.trim()}
-			<section aria-labelledby="campaign-primer-heading">
-				<h2
-					id="campaign-primer-heading"
-					class="mb-4 text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
-				>
-					About the Campaign
-				</h2>
-				<div class="panel p-6 sm:p-8">
-					<MarkdownRenderer content={landing.body_markdown} />
 				</div>
 			</section>
 		{/if}
@@ -332,34 +339,6 @@
 			</section>
 		{/if}
 
-		<!-- Gallery -->
-		{#if gallery.length > 0}
-			<section aria-labelledby="gallery-heading">
-				<h2 id="gallery-heading" class="sr-only">Scenes from the Campaign</h2>
-				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-					{#each gallery as shot (shot.id)}
-						{@const src = cardImage(shot)}
-						<figure class="panel overflow-hidden">
-							{#if src}
-								<img
-									{src}
-									alt={shot.image_alt ?? ''}
-									loading="lazy"
-									class="aspect-video w-full object-cover"
-								/>
-							{/if}
-							<figcaption class="p-4">
-								<p class="font-semibold text-base-content">{shot.title}</p>
-								{#if shot.body}
-									<p class="mt-1 text-sm leading-relaxed text-base-content/75">{shot.body}</p>
-								{/if}
-							</figcaption>
-						</figure>
-					{/each}
-				</div>
-			</section>
-		{/if}
-
 		<!-- Factions -->
 		{#if landing.show_factions && landing.factions.length > 0}
 			<section aria-labelledby="factions-heading">
@@ -386,46 +365,36 @@
 			</section>
 		{/if}
 
-		<!-- How West Marches Works -->
-		{#if landing.show_how_it_works}
-			<section aria-labelledby="how-it-works-heading" class="panel space-y-5 p-6 sm:p-8">
-				<div>
-					<p class="section-label mb-1">New to the Table?</p>
-					<h2
-						id="how-it-works-heading"
-						class="text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
-					>
-						How West Marches Works
-					</h2>
-				</div>
-
-				<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-					<article class="rounded-md border border-base-content/10 bg-base-300/40 p-4">
-						<h3 class="text-sm font-semibold text-primary">Drop-In Sessions</h3>
-						<p class="mt-1.5 text-sm leading-relaxed text-base-content/75">
-							Claim an open seat for any upcoming table—play when you are free without holding up a
-							fixed party.
-						</p>
-					</article>
-					<article class="rounded-md border border-base-content/10 bg-base-300/40 p-4">
-						<h3 class="text-sm font-semibold text-primary">Player-Driven Exploration</h3>
-						<p class="mt-1.5 text-sm leading-relaxed text-base-content/75">
-							Vote on posted quests or pick an unexplored hex on the frontier map to chart with your
-							crew.
-						</p>
-					</article>
-					<article class="rounded-md border border-base-content/10 bg-base-300/40 p-4">
-						<h3 class="text-sm font-semibold text-primary">Persistent World</h3>
-						<p class="mt-1.5 text-sm leading-relaxed text-base-content/75">
-							Every expedition updates the shared map, faction standing, and your adventurer's gold
-							and XP.
-						</p>
-					</article>
-				</div>
-
-				<div>
-					<a href="/docs" class="btn btn-outline btn-sm">Read the Full Player Guide</a>
-				</div>
+		<!-- World Stats Strip -->
+		{#if landing.show_world_stats && landing.world_stats}
+			<section aria-labelledby="world-stats-heading">
+				<h2 id="world-stats-heading" class="sr-only">Campaign Snapshot</h2>
+				<dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+					<div class="panel p-4 text-center">
+						<dt class="section-label">Active Adventurers</dt>
+						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
+							{landing.world_stats.active_characters}
+						</dd>
+					</div>
+					<div class="panel p-4 text-center">
+						<dt class="section-label">Hexes Explored</dt>
+						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
+							{landing.world_stats.discovered_hexes}
+						</dd>
+					</div>
+					<div class="panel p-4 text-center">
+						<dt class="section-label">Expeditions Run</dt>
+						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
+							{landing.world_stats.completed_sessions}
+						</dd>
+					</div>
+					<div class="panel p-4 text-center">
+						<dt class="section-label">Upcoming Tables</dt>
+						<dd class="stat-num mt-1 text-2xl font-bold text-primary">
+							{landing.world_stats.upcoming_sessions}
+						</dd>
+					</div>
+				</dl>
 			</section>
 		{/if}
 	</div>

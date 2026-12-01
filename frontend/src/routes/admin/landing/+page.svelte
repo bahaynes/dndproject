@@ -801,7 +801,7 @@
 							bind:checked={showHowItWorks}
 						/>
 						<label for="toggle-how" class="cursor-pointer text-sm text-base-content">
-							"How West Marches Works" explainer
+							"Getting started" walkthrough
 						</label>
 					</div>
 				</div>

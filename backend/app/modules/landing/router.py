@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
 
-from ...dependencies import get_current_active_admin_user, get_db
+from ...dependencies import get_current_active_admin_user, get_current_active_user, get_db
 from ..auth.schemas import User
 from . import schemas, service
 
@@ -58,6 +58,22 @@ def get_public_hero_image(slug: str, db: Session = Depends(get_db)):
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.get("/mine", tags=["Landing"])
+def get_my_campaign_landing(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """The published landing page slug of the signed-in member's campaign, so players can find it again."""
+    row = service.get_landing_by_campaign_id(db, current_user.campaign_id)
+    if not row or not row.is_published or not row.slug:
+        raise HTTPException(status_code=404, detail="This campaign has no published landing page.")
+    return {
+        "slug": row.slug,
+        "title": row.title or (row.campaign.name if row.campaign else row.slug),
+        "discord_invite_url": row.discord_invite_url,
+    }
 
 
 @router.get("/current", response_model=schemas.LandingPageAdminOut, tags=["Admin"])
