@@ -19,5 +19,6 @@ export const ADMIN_NAV = [
 	{ label: 'Missions', href: '/admin/missions' },
 	{ label: 'Store & Items', href: '/admin/items' },
 	{ label: 'Map Editor', href: '/admin/maps' },
+	{ label: 'Landing Page', href: '/admin/landing' },
 	{ label: 'Campaign Settings', href: '/admin/ship' }
 ];

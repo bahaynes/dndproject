@@ -205,3 +205,67 @@ export interface GameSessionWithPlayers {
     confirmed_hex_id?: number;
     confirmed_hex?: HexInSession;
 }
+
+export interface PublicSessionTeaser {
+    id: number;
+    name: string;
+    session_date: string;
+    status: string;
+    seats_taken: number;
+    max_players: number;
+    open_seats: number;
+    confirmed_mission_name?: string | null;
+}
+
+export interface PublicFactionTeaser {
+    faction_name: string;
+    color?: string | null;
+    description?: string | null;
+}
+
+export interface PublicWorldStats {
+    active_characters: number;
+    discovered_hexes: number;
+    completed_sessions: number;
+    upcoming_sessions: number;
+}
+
+export interface PublicLandingPage {
+    slug: string;
+    campaign_name: string;
+    title: string;
+    tagline?: string | null;
+    hero_image_url?: string | null;
+    hero_image_alt?: string | null;
+    body_markdown?: string | null;
+    discord_invite_url?: string | null;
+    show_upcoming_sessions: boolean;
+    show_factions: boolean;
+    show_world_stats: boolean;
+    show_how_it_works: boolean;
+    upcoming_sessions: PublicSessionTeaser[];
+    factions: PublicFactionTeaser[];
+    world_stats?: PublicWorldStats | null;
+    updated_at: string;
+}
+
+export interface LandingPageAdminConfig {
+    campaign_id: number;
+    campaign_name: string;
+    slug?: string | null;
+    is_published: boolean;
+    is_primary: boolean;
+    title?: string | null;
+    tagline?: string | null;
+    has_hero_image: boolean;
+    public_hero_image_url?: string | null;
+    hero_image_alt?: string | null;
+    body_markdown?: string | null;
+    discord_invite_url?: string | null;
+    show_upcoming_sessions: boolean;
+    show_factions: boolean;
+    show_world_stats: boolean;
+    show_how_it_works: boolean;
+    current_primary_campaign_name?: string | null;
+    updated_at?: string | null;
+}
