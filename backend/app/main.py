@@ -25,6 +25,7 @@ from .modules.factions import models as faction_models
 from .modules.ship import models as ship_models
 from .modules.ledger import models as ledger_models
 from .modules.oauth import models as oauth_models
+from .modules.landing import models as landing_models
 
 # Import routers
 from .modules.auth import router as auth_router
@@ -42,6 +43,7 @@ from .modules.debug import router as debug_router
 from .modules.ship import router as ship_router
 from .modules.ledger import router as ledger_router
 from .modules.oauth import router as oauth_router
+from .modules.landing import router as landing_router
 from .modules.mcp import server as mcp_server
 
 _settings = get_settings()
@@ -210,6 +212,7 @@ app.include_router(faction_router.router, prefix="/api/factions")
 app.include_router(debug_router.router, prefix="/api/debug")
 app.include_router(ship_router.router, prefix="/api/ship")
 app.include_router(ledger_router.router, prefix="/api/ledger")
+app.include_router(landing_router.router, prefix="/api/landing")
 app.include_router(oauth_router.router, prefix="/api/oauth")
 app.include_router(oauth_router.well_known_router)
 # MCP resource server (streamable HTTP, all methods). A plain Route, not a Mount, so /api/mcp
