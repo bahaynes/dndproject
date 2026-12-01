@@ -4,9 +4,15 @@
 	import { auth } from '$lib/auth';
 	import { API_BASE_URL } from '$lib/config';
 	import CampaignLanding from '$lib/components/CampaignLanding.svelte';
+	import LandingCardsEditor from '$lib/components/LandingCardsEditor.svelte';
 	import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
-	import type { LandingPageAdminConfig, PublicLandingPage } from '$lib/types';
+	import type {
+		LandingCardAdmin,
+		LandingMapLayer,
+		LandingPageAdminConfig,
+		PublicLandingPage
+	} from '$lib/types';
 
 	const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 	const DISCORD_INVITE_RE = /^https:\/\/(?:discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+\/?$/;
@@ -48,10 +54,14 @@
 	let heroError = '';
 
 	let savedConfig: LandingPageAdminConfig | null = null;
-	let liveTeasers: Pick<PublicLandingPage, 'upcoming_sessions' | 'factions' | 'world_stats'> = {
+	let liveTeasers: Pick<
+		PublicLandingPage,
+		'upcoming_sessions' | 'factions' | 'world_stats' | 'map'
+	> = {
 		upcoming_sessions: [],
 		factions: [],
-		world_stats: null
+		world_stats: null,
+		map: null
 	};
 
 	// Form fields
@@ -67,6 +77,10 @@
 	let showFactions = true;
 	let showWorldStats = true;
 	let showHowItWorks = true;
+	let featuredMapId = '';
+	let featuredMapLayer: LandingMapLayer = 'topo';
+	let cards: LandingCardAdmin[] = [];
+	let cardImageUrls: Record<number, string> = {};
 
 	// Validation state
 	let slugError = '';
@@ -97,7 +111,10 @@
 		heroPreviewUrl = null;
 	}
 
-	onDestroy(revokeHeroPreview);
+	onDestroy(() => {
+		revokeHeroPreview();
+		Object.values(cardImageUrls).forEach((u) => URL.revokeObjectURL?.(u));
+	});
 
 	onMount(loadConfig);
 
@@ -133,6 +150,24 @@
 		showFactions = config.show_factions;
 		showWorldStats = config.show_world_stats;
 		showHowItWorks = config.show_how_it_works;
+		featuredMapId = config.featured_map_id ? String(config.featured_map_id) : '';
+		featuredMapLayer = config.featured_map_layer ?? 'topo';
+		cards = config.cards ?? [];
+	}
+
+	// Card edits save on their own and must not reset unsaved fields in the main form.
+	function applyCardUpdate(config: LandingPageAdminConfig) {
+		savedConfig = config;
+		cards = config.cards ?? [];
+	}
+
+	$: availableMaps = savedConfig?.available_maps ?? [];
+	$: selectedMap = availableMaps.find((m) => String(m.id) === featuredMapId) ?? null;
+	$: if (
+		selectedMap &&
+		!(featuredMapLayer === 'topo' ? selectedMap.has_topo : selectedMap.has_satellite)
+	) {
+		featuredMapLayer = selectedMap.has_topo ? 'topo' : 'satellite';
 	}
 
 	async function loadHeroPreview() {
@@ -266,7 +301,8 @@
 					liveTeasers = {
 						upcoming_sessions: pub.upcoming_sessions,
 						factions: pub.factions,
-						world_stats: pub.world_stats ?? null
+						world_stats: pub.world_stats ?? null,
+						map: pub.map ?? null
 					};
 				}
 			} catch {
@@ -315,7 +351,9 @@
 				show_upcoming_sessions: showUpcomingSessions,
 				show_factions: showFactions,
 				show_world_stats: showWorldStats,
-				show_how_it_works: showHowItWorks
+				show_how_it_works: showHowItWorks,
+				featured_map_id: selectedMap ? selectedMap.id : null,
+				featured_map_layer: selectedMap ? featuredMapLayer : null
 			});
 			applyConfig(updated);
 			statusMsg = updated.is_published
@@ -344,6 +382,16 @@
 		upcoming_sessions: liveTeasers.upcoming_sessions,
 		factions: liveTeasers.factions,
 		world_stats: liveTeasers.world_stats,
+		cards: cards.map((c) => ({
+			id: c.id,
+			section: c.section,
+			title: c.title,
+			subtitle: c.subtitle,
+			body: c.body,
+			image_url: null,
+			image_alt: c.image_alt
+		})),
+		map: liveTeasers.map,
 		updated_at: savedConfig?.updated_at ?? new Date().toISOString()
 	} satisfies PublicLandingPage;
 </script>
@@ -400,6 +448,7 @@
 			<CampaignLanding
 				landing={previewLanding}
 				heroImageSrcOverride={heroPreviewUrl}
+				imageSrcOverrides={cardImageUrls}
 				previewMode={true}
 			/>
 		</div>
@@ -751,6 +800,50 @@
 						</label>
 					</div>
 				</div>
+
+				<div class="space-y-2 border-t border-base-content/10 pt-3">
+					<label for="featured-map" class="block text-xs font-medium text-base-content/80">
+						Featured map
+					</label>
+					<p class="text-xs text-base-content/60">
+						Shows a baked topo or satellite layer with your Places crests pinned on it. Only places
+						you add as cards are pinned.
+					</p>
+					<div class="flex flex-wrap items-center gap-3">
+						<select
+							id="featured-map"
+							class="select-bordered select select-sm"
+							bind:value={featuredMapId}
+						>
+							<option value="">No map</option>
+							{#each availableMaps as m (m.id)}
+								<option value={String(m.id)} disabled={!m.has_topo && !m.has_satellite}>
+									{m.name}{!m.has_topo && !m.has_satellite ? ' (no baked layer)' : ''}
+								</option>
+							{/each}
+						</select>
+						{#if selectedMap}
+							<label class="flex items-center gap-1.5 text-sm">
+								<input
+									type="radio"
+									class="radio radio-sm"
+									value="topo"
+									disabled={!selectedMap.has_topo}
+									bind:group={featuredMapLayer}
+								/> Topographic
+							</label>
+							<label class="flex items-center gap-1.5 text-sm">
+								<input
+									type="radio"
+									class="radio radio-sm"
+									value="satellite"
+									disabled={!selectedMap.has_satellite}
+									bind:group={featuredMapLayer}
+								/> Satellite
+							</label>
+						{/if}
+					</div>
+				</div>
 			</fieldset>
 
 			<div class="flex items-center justify-end gap-3">
@@ -759,5 +852,13 @@
 				</button>
 			</div>
 		</form>
+
+		<LandingCardsEditor
+			{cards}
+			{getToken}
+			locationNames={selectedMap?.location_names ?? []}
+			bind:imageUrls={cardImageUrls}
+			on:updated={(e) => applyCardUpdate(e.detail)}
+		/>
 	</div>
 {/if}

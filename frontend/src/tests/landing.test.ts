@@ -158,6 +158,63 @@ describe('CampaignLanding component', () => {
 	});
 });
 
+describe('CampaignLanding cards and map', () => {
+	test('renders people, places with map pins, gallery, and preview image overrides', () => {
+		const { container } = render(CampaignLanding, {
+			landing: {
+				...sampleLanding,
+				cards: [
+					{
+						id: 1,
+						section: 'people',
+						title: 'Bramwell',
+						subtitle: 'Quartermaster',
+						image_url: '/api/landing/by-slug/rattleguard/cards/1/image?v=1'
+					},
+					{
+						id: 2,
+						section: 'places',
+						title: 'Highspire',
+						body: 'Old money above the mist.',
+						image_url: '/api/landing/by-slug/rattleguard/cards/2/image?v=1',
+						image_alt: 'Highspire crest'
+					},
+					{ id: 3, section: 'gallery', title: 'The cliff-lift', image_url: null }
+				],
+				map: {
+					name: 'The High Fjords',
+					layer: 'topo',
+					image_url: '/api/landing/by-slug/rattleguard/map-image?v=abc',
+					bounds: { min_x: -500, min_y: -400, max_x: 500, max_y: 400 },
+					hex_size: 60,
+					pins: [
+						{
+							card_id: 2,
+							title: 'Highspire',
+							x: 0,
+							y: 104,
+							image_url: '/api/landing/by-slug/rattleguard/cards/2/image?v=1'
+						}
+					]
+				}
+			},
+			imageSrcOverrides: { 1: 'blob:bramwell' }
+		});
+
+		expect(screen.getByRole('heading', { name: 'Faces in Town' })).toBeInTheDocument();
+		expect(screen.getByRole('img', { name: 'Bramwell' })).toHaveAttribute('src', 'blob:bramwell');
+		expect(screen.getByRole('img', { name: 'Highspire crest' }).getAttribute('src')).toMatch(
+			/\/landing\/by-slug\/rattleguard\/cards\/2\/image\?v=1$/
+		);
+		expect(screen.getByText('The cliff-lift')).toBeInTheDocument();
+
+		const mapSvg = screen.getByRole('img', { name: 'The High Fjords map: Highspire' });
+		expect(mapSvg).toHaveAttribute('viewBox', '-500 -400 1000 800');
+		const pin = container.querySelector('g[transform="translate(0 104)"]');
+		expect(pin?.textContent).toContain('Highspire');
+	});
+});
+
 describe('Root and /c/[slug] routes', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();

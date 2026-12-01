@@ -2,17 +2,21 @@
 	import { API_BASE_URL } from '$lib/config';
 	import { safeExternalUrl } from '$lib/utils/url';
 	import MarkdownRenderer from '$lib/components/MarkdownRenderer.svelte';
-	import type { PublicLandingPage } from '$lib/types';
+	import LandingMap from '$lib/components/LandingMap.svelte';
+	import type { PublicLandingCard, PublicLandingPage } from '$lib/types';
 
 	export let landing: PublicLandingPage;
 	export let heroImageSrcOverride: string | null = null;
 	export let isAuthenticated = false;
 	export let hasCampaign = false;
 	export let previewMode = false;
+	/** Card id -> local image URL, for the DM preview of unpublished art. */
+	export let imageSrcOverrides: Record<number, string> = {};
 
 	const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 
-	function resolveHeroImageUrl(url: string | null | undefined): string | null {
+	function resolveApiUrl(url: string | null | undefined, cardId?: number): string | null {
+		if (cardId !== undefined && imageSrcOverrides[cardId]) return imageSrcOverrides[cardId];
 		if (!url) return null;
 		if (url.startsWith('/api/')) {
 			return `${API_BASE_URL.replace(/\/$/, '')}${url.slice(4)}`;
@@ -20,7 +24,15 @@
 		return url;
 	}
 
-	$: resolvedHeroUrl = heroImageSrcOverride ?? resolveHeroImageUrl(landing.hero_image_url);
+	$: resolvedHeroUrl = heroImageSrcOverride ?? resolveApiUrl(landing.hero_image_url);
+	$: cards = landing.cards ?? [];
+	$: people = cards.filter((c) => c.section === 'people');
+	$: places = cards.filter((c) => c.section === 'places');
+	$: gallery = cards.filter((c) => c.section === 'gallery');
+
+	function cardImage(card: PublicLandingCard): string | null {
+		return resolveApiUrl(card.image_url, card.id);
+	}
 	$: safeInviteUrl = safeExternalUrl(landing.discord_invite_url);
 
 	function safeFactionColor(color: string | null | undefined): string | null {
@@ -60,7 +72,7 @@
 				class="absolute inset-0 h-full w-full object-cover"
 			/>
 			<div
-				class="absolute inset-0 bg-gradient-to-b from-base-100/70 via-base-100/80 to-base-100"
+				class="absolute inset-0 bg-gradient-to-b from-base-100/10 via-base-100/45 to-base-100"
 				aria-hidden="true"
 			></div>
 		{:else}
@@ -70,7 +82,11 @@
 			></div>
 		{/if}
 
-		<div class="relative z-10 mx-auto max-w-5xl px-6 py-20 text-center sm:py-28">
+		<div
+			class="relative z-10 mx-auto max-w-5xl px-6 py-20 text-center sm:py-28 {resolvedHeroUrl
+				? 'min-h-[70vh] [text-shadow:0_2px_12px_rgba(0,0,0,0.85)] sm:pt-40'
+				: ''}"
+		>
 			{#if landing.campaign_name && landing.title !== landing.campaign_name}
 				<p class="section-label mb-3 text-primary">{landing.campaign_name}</p>
 			{/if}
@@ -233,6 +249,113 @@
 				</h2>
 				<div class="panel p-6 sm:p-8">
 					<MarkdownRenderer content={landing.body_markdown} />
+				</div>
+			</section>
+		{/if}
+
+		<!-- Places & Map -->
+		{#if landing.map || places.length > 0}
+			<section aria-labelledby="places-heading">
+				<h2
+					id="places-heading"
+					class="mb-4 text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
+				>
+					The Lay of the Land
+				</h2>
+				{#if landing.map}
+					<div class="mb-6">
+						<LandingMap map={landing.map} resolveUrl={resolveApiUrl} />
+					</div>
+				{/if}
+				{#if places.length > 0}
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						{#each places as place (place.id)}
+							{@const src = cardImage(place)}
+							<article class="panel flex gap-4 p-4">
+								{#if src}
+									<img
+										{src}
+										alt={place.image_alt ?? ''}
+										loading="lazy"
+										class="h-20 w-20 shrink-0 object-contain"
+									/>
+								{/if}
+								<div class="min-w-0">
+									<h3 class="font-semibold text-base-content">{place.title}</h3>
+									{#if place.subtitle}
+										<p class="text-xs text-primary">{place.subtitle}</p>
+									{/if}
+									{#if place.body}
+										<p class="mt-1 text-sm leading-relaxed text-base-content/75">{place.body}</p>
+									{/if}
+								</div>
+							</article>
+						{/each}
+					</div>
+				{/if}
+			</section>
+		{/if}
+
+		<!-- People -->
+		{#if people.length > 0}
+			<section aria-labelledby="people-heading">
+				<h2
+					id="people-heading"
+					class="mb-4 text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
+				>
+					Faces in Town
+				</h2>
+				<div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+					{#each people as person (person.id)}
+						{@const src = cardImage(person)}
+						<article class="panel overflow-hidden">
+							{#if src}
+								<img
+									{src}
+									alt={person.image_alt ?? person.title}
+									loading="lazy"
+									class="aspect-[4/5] w-full object-cover object-top"
+								/>
+							{/if}
+							<div class="p-4">
+								<h3 class="font-semibold text-base-content">{person.title}</h3>
+								{#if person.subtitle}
+									<p class="text-xs text-primary">{person.subtitle}</p>
+								{/if}
+								{#if person.body}
+									<p class="mt-2 text-sm leading-relaxed text-base-content/75">{person.body}</p>
+								{/if}
+							</div>
+						</article>
+					{/each}
+				</div>
+			</section>
+		{/if}
+
+		<!-- Gallery -->
+		{#if gallery.length > 0}
+			<section aria-labelledby="gallery-heading">
+				<h2 id="gallery-heading" class="sr-only">Scenes from the Campaign</h2>
+				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+					{#each gallery as shot (shot.id)}
+						{@const src = cardImage(shot)}
+						<figure class="panel overflow-hidden">
+							{#if src}
+								<img
+									{src}
+									alt={shot.image_alt ?? ''}
+									loading="lazy"
+									class="aspect-video w-full object-cover"
+								/>
+							{/if}
+							<figcaption class="p-4">
+								<p class="font-semibold text-base-content">{shot.title}</p>
+								{#if shot.body}
+									<p class="mt-1 text-sm leading-relaxed text-base-content/75">{shot.body}</p>
+								{/if}
+							</figcaption>
+						</figure>
+					{/each}
 				</div>
 			</section>
 		{/if}
