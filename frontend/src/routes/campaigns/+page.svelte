@@ -14,7 +14,6 @@
 	let error = '';
 	let selectedCampaignId: number | null = null;
 	let selectedGuildId: string | null = null;
-	let botInviteUrl = '';
 
 	onMount(async () => {
 		// Check for pending tokens (set by /login/callback after Discord OAuth)
@@ -41,21 +40,8 @@
 			}
 		}
 
-		loadBotInviteUrl();
 		await loadCampaigns();
 	});
-
-	async function loadBotInviteUrl() {
-		try {
-			const botRes = await fetch(`${API_BASE_URL}/campaigns/bot-invite-url`);
-			if (botRes.ok) {
-				const botData = await botRes.json();
-				botInviteUrl = botData.url || '';
-			}
-		} catch (e) {
-			console.error(e);
-		}
-	}
 
 	async function loadCampaigns() {
 		loading = true;
@@ -239,7 +225,7 @@
 	<h1 class="mb-8 text-3xl font-bold">Select Campaign</h1>
 
 	{#if error}
-		<div role="alert" class="alert alert-error mb-4">
+		<div role="alert" class="mb-4 alert alert-error">
 			{error}
 		</div>
 	{/if}
@@ -258,7 +244,8 @@
 						<button
 							on:click={() => selectCampaign(camp.id)}
 							aria-pressed={selectedCampaignId === camp.id}
-							class="block w-full cursor-pointer rounded border bg-base-200 p-6 text-left shadow transition hover:border-primary/50 hover:shadow-md active:border-primary active:ring-2 active:ring-primary/40 {selectedCampaignId === camp.id
+							class="block w-full cursor-pointer rounded border bg-base-200 p-6 text-left shadow transition hover:border-primary/50 hover:shadow-md active:border-primary active:ring-2 active:ring-primary/40 {selectedCampaignId ===
+							camp.id
 								? 'border-primary ring-2 ring-primary/40'
 								: 'border-base-content/15'}"
 						>
@@ -294,7 +281,8 @@
 						<button
 							on:click={() => joinCampaign(camp.discord_guild_id)}
 							aria-pressed={selectedGuildId === camp.discord_guild_id}
-							class="block w-full cursor-pointer rounded border bg-base-200 p-6 text-left shadow transition hover:border-primary/70 hover:shadow-md active:border-primary active:ring-2 active:ring-primary/40 {selectedGuildId === camp.discord_guild_id
+							class="block w-full cursor-pointer rounded border bg-base-200 p-6 text-left shadow transition hover:border-primary/70 hover:shadow-md active:border-primary active:ring-2 active:ring-primary/40 {selectedGuildId ===
+							camp.discord_guild_id
 								? 'border-primary ring-2 ring-primary/40'
 								: 'border-primary/40'}"
 						>
@@ -310,7 +298,9 @@
 		{#if adminGuilds.length > 0}
 			<div class="mb-8 border-t pt-8">
 				<h2 class="mb-4 text-xl font-semibold">Setup New Campaign</h2>
-				<p class="mb-4 text-sm text-base-content/60">You have admin or GM rights on these Discord servers.</p>
+				<p class="mb-4 text-sm text-base-content/60">
+					You have admin or GM rights on these Discord servers.
+				</p>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 					{#each adminGuilds as guild}
 						<!-- Filter out already setup guilds -->
@@ -318,7 +308,8 @@
 							<button
 								on:click={() => setupCampaign(guild.id, guild.name)}
 								aria-pressed={selectedGuildId === guild.id}
-								class="block w-full cursor-pointer rounded border bg-base-200 p-6 text-left shadow transition hover:border-primary/50 hover:shadow-md active:border-primary active:ring-2 active:ring-primary/40 {selectedGuildId === guild.id
+								class="block w-full cursor-pointer rounded border bg-base-200 p-6 text-left shadow transition hover:border-primary/50 hover:shadow-md active:border-primary active:ring-2 active:ring-primary/40 {selectedGuildId ===
+								guild.id
 									? 'border-solid border-primary ring-2 ring-primary/40'
 									: 'border-dashed border-base-content/20'}"
 							>
@@ -328,28 +319,6 @@
 						{/if}
 					{/each}
 				</div>
-			</div>
-		{/if}
-
-		<!-- Bot Invite Callout -->
-		{#if botInviteUrl}
-			<div
-				class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded border border-base-content/15 bg-base-200 p-4"
-			>
-				<div>
-					<p class="font-semibold">Not seeing your server here?</p>
-					<p class="text-sm text-base-content/60">
-						Invite the bot to your Discord server so we can verify your GM or player roles.
-					</p>
-				</div>
-				<a
-					href={botInviteUrl}
-					target="_blank"
-					rel="noopener noreferrer"
-					class="btn btn-sm btn-outline btn-primary"
-				>
-					Invite Bot to Discord
-				</a>
 			</div>
 		{/if}
 	{/if}

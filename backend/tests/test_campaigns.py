@@ -297,7 +297,7 @@ class TestJoinCampaign:
         db_session.commit()
 
         member_data = {"roles": ["role_player_1"]}
-        with _patch_campaigns_httpx({f"guilds/guild_join_1/members": (200, member_data)}):
+        with _patch_campaigns_httpx({f"@me/guilds/guild_join_1/member": (200, member_data)}):
             token = _global_token("join_discord_1", username="JoinUser")
             r = client.post(
                 "/api/campaigns/join",
@@ -323,7 +323,7 @@ class TestJoinCampaign:
         db_session.commit()
 
         member_data = {"roles": ["role_dm_2"]}
-        with _patch_campaigns_httpx({f"guilds/guild_join_2/members": (200, member_data)}):
+        with _patch_campaigns_httpx({f"@me/guilds/guild_join_2/member": (200, member_data)}):
             token = _global_token("join_discord_2", username="DMUser")
             r = client.post(
                 "/api/campaigns/join",
@@ -351,7 +351,7 @@ class TestJoinCampaign:
         db_session.commit()
 
         member_data = {"roles": ["role_player_3"]}
-        with _patch_campaigns_httpx({"guilds/guild_join_3/members": (200, member_data)}):
+        with _patch_campaigns_httpx({"@me/guilds/guild_join_3/member": (200, member_data)}):
             token = _global_token("join_discord_3", username="NewPlayer")
             r = client.post(
                 "/api/campaigns/join",
@@ -377,7 +377,7 @@ class TestJoinCampaign:
         db_session.commit()
 
         member_data = {"roles": ["some_unrelated_role"]}
-        with _patch_campaigns_httpx({"guilds/guild_join_4/members": (200, member_data)}):
+        with _patch_campaigns_httpx({"@me/guilds/guild_join_4/member": (200, member_data)}):
             token = _global_token("join_discord_4", username="Unauthorized")
             r = client.post(
                 "/api/campaigns/join",
@@ -397,7 +397,7 @@ class TestJoinCampaign:
         db_session.add(camp)
         db_session.commit()
 
-        with _patch_campaigns_httpx({"guilds/guild_join_5/members": (404, {})}):
+        with _patch_campaigns_httpx({"@me/guilds/guild_join_5/member": (404, {})}):
             token = _global_token("join_discord_5", username="Ghost")
             r = client.post(
                 "/api/campaigns/join",
@@ -427,7 +427,7 @@ class TestJoinCampaign:
         db_session.commit()
 
         # 500 from Discord (not 200 and not 404) should surface as 400
-        with _patch_campaigns_httpx({"guilds/guild_join_7/members": (500, {})}):
+        with _patch_campaigns_httpx({"@me/guilds/guild_join_7/member": (500, {})}):
             token = _global_token("join_discord_7", username="ErrorUser")
             r = client.post(
                 "/api/campaigns/join",
@@ -451,7 +451,7 @@ class TestJoinCampaign:
             mock_settings.DISCORD_BOT_TOKEN = "bot_token"
             mock_settings.ADMIN_DISCORD_ROLE_NAMES = "GM,DM"
             with _patch_campaigns_httpx({
-                "guilds/guild_join_gm/members": (200, {"roles": ["role_gm_99"]}),
+                "@me/guilds/guild_join_gm/member": (200, {"roles": ["role_gm_99"]}),
                 "guilds/guild_join_gm/roles": (200, [{"id": "role_gm_99", "name": "GM"}]),
             }):
                 token = _global_token("join_discord_gm", username="GMUser")
@@ -469,6 +469,84 @@ class TestJoinCampaign:
         assert user.role == "admin"
 
 
+class TestJoinWithoutBot:
+    """Joining reads the user's own roles (guilds.members.read): the server needs no bot."""
+
+    def _camp(self, db_session, guild, **roles):
+        from app.modules.campaigns import models as campaign_models
+        camp = campaign_models.Campaign(name=f"Camp {guild}", discord_guild_id=guild, **roles)
+        db_session.add(camp)
+        db_session.commit()
+        return camp
+
+    def _join(self, client, guild, discord_id, settings_patch=None):
+        token = _global_token(discord_id, username=discord_id)
+        return client.post(
+            "/api/campaigns/join",
+            json={"discord_guild_id": guild, "discord_access_token": "user-oauth-token"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+    def _user(self, db_session, discord_id):
+        from app.modules.auth import models as auth_models
+        return db_session.query(auth_models.User).filter_by(discord_id=discord_id).first()
+
+    def test_any_member_joins_as_player_when_no_player_role_set(self, client, db_session):
+        self._camp(db_session, "g_open")
+        with patch("app.modules.campaigns.router.settings") as s:
+            s.DISCORD_BOT_TOKEN = ""
+            s.ADMIN_DISCORD_IDS = ""
+            s.ADMIN_DISCORD_ROLE_NAMES = "GM,DM"
+            with _patch_campaigns_httpx({"@me/guilds/g_open/member": (200, {"roles": []})}):
+                r = self._join(client, "g_open", "open_player")
+        assert r.status_code == 200, r.text
+        assert self._user(db_session, "open_player").role == "player"
+
+    def test_non_member_rejected_even_with_no_player_role(self, client, db_session):
+        self._camp(db_session, "g_open2")
+        with patch("app.modules.campaigns.router.settings") as s:
+            s.DISCORD_BOT_TOKEN = ""
+            s.ADMIN_DISCORD_IDS = ""
+            s.ADMIN_DISCORD_ROLE_NAMES = "GM,DM"
+            with _patch_campaigns_httpx({"@me/guilds/g_open2/member": (404, {})}):
+                r = self._join(client, "g_open2", "stranger")
+        assert r.status_code == 403
+        assert self._user(db_session, "stranger") is None
+
+    def test_site_admin_joins_as_admin_without_dm_role(self, client, db_session):
+        self._camp(db_session, "g_site", player_role_id="r_player", dm_role_id="r_dm")
+        with patch("app.modules.campaigns.router.settings") as s:
+            s.DISCORD_BOT_TOKEN = ""
+            s.ADMIN_DISCORD_IDS = "site_owner, other"
+            s.ADMIN_DISCORD_ROLE_NAMES = "GM,DM"
+            with _patch_campaigns_httpx({"@me/guilds/g_site/member": (200, {"roles": []})}):
+                r = self._join(client, "g_site", "site_owner")
+        assert r.status_code == 200, r.text
+        assert self._user(db_session, "site_owner").role == "admin"
+
+    def test_player_role_still_gates_when_set(self, client, db_session):
+        self._camp(db_session, "g_gated", player_role_id="r_player")
+        with patch("app.modules.campaigns.router.settings") as s:
+            s.DISCORD_BOT_TOKEN = ""
+            s.ADMIN_DISCORD_IDS = ""
+            s.ADMIN_DISCORD_ROLE_NAMES = "GM,DM"
+            with _patch_campaigns_httpx({"@me/guilds/g_gated/member": (200, {"roles": ["r_other"]})}):
+                r = self._join(client, "g_gated", "wrong_role")
+        assert r.status_code == 403
+
+    def test_missing_scope_asks_to_log_in_again(self, client, db_session):
+        # Tokens issued before guilds.members.read was requested get 401/403 from Discord.
+        self._camp(db_session, "g_scope")
+        with patch("app.modules.campaigns.router.settings") as s:
+            s.DISCORD_BOT_TOKEN = ""
+            s.ADMIN_DISCORD_IDS = ""
+            s.ADMIN_DISCORD_ROLE_NAMES = "GM,DM"
+            with _patch_campaigns_httpx({"@me/guilds/g_scope/member": (403, {})}):
+                r = self._join(client, "g_scope", "old_token")
+        assert r.status_code == 400
+        assert "log in again" in r.json()["detail"]
+
+
 # ---------------------------------------------------------------------------
 # /api/campaigns/discord/guilds
 # ---------------------------------------------------------------------------
@@ -477,13 +555,16 @@ class TestDiscordGuilds:
     def _admin_token(self, discord_id: str) -> str:
         return _global_token(discord_id, username="AdminGuilds")
 
-    def test_returns_manage_guild_filtered_guilds(self, client):
+    def test_lists_every_server_with_managed_ones_first(self, client):
+        # No Discord permission or bot needed: being a site admin is the gate.
         guilds = [
-            {"id": "g1", "name": "Has Manage", "permissions": str(0x20)},
-            {"id": "g2", "name": "No Manage", "permissions": "0"},
+            {"id": "g_member", "name": "Just A Member", "permissions": "0"},
+            {"id": "g_manage", "name": "Has Manage", "permissions": str(0x20)},
+            {"id": "g_admin", "name": "Has Admin", "permissions": str(0x8)},
         ]
         with patch("app.modules.campaigns.router.settings") as mock_settings:
             mock_settings.ADMIN_DISCORD_IDS = "guilds_admin_1"
+            mock_settings.DISCORD_BOT_TOKEN = ""
             with _patch_campaigns_httpx({"users/@me/guilds": (200, guilds)}):
                 token = self._admin_token("guilds_admin_1")
                 r = client.post(
@@ -492,36 +573,7 @@ class TestDiscordGuilds:
                     headers={"Authorization": f"Bearer {token}"},
                 )
         assert r.status_code == 200
-        data = r.json()
-        assert len(data) == 1
-        assert data[0]["id"] == "g1"
-
-    def test_returns_administrator_and_gm_role_guilds(self, client):
-        guilds = [
-            {"id": "g_admin", "name": "Has Admin", "permissions": str(0x8)},
-            {"id": "g_gm", "name": "Has GM Tag", "permissions": "0"},
-            {"id": "g_player", "name": "Only Player", "permissions": "0"},
-        ]
-        with patch("app.modules.campaigns.router.settings") as mock_settings:
-            mock_settings.ADMIN_DISCORD_IDS = "guilds_admin_gm"
-            mock_settings.DISCORD_BOT_TOKEN = "bot_token"
-            mock_settings.ADMIN_DISCORD_ROLE_NAMES = "GM,DM"
-            with _patch_campaigns_httpx({
-                "users/@me/guilds": (200, guilds),
-                "guilds/g_gm/members/guilds_admin_gm": (200, {"roles": ["r_gm"]}),
-                "guilds/g_gm/roles": (200, [{"id": "r_gm", "name": "GM"}]),
-                "guilds/g_player/members/guilds_admin_gm": (200, {"roles": ["r_player"]}),
-                "guilds/g_player/roles": (200, [{"id": "r_player", "name": "Player"}]),
-            }):
-                token = self._admin_token("guilds_admin_gm")
-                r = client.post(
-                    "/api/campaigns/discord/guilds",
-                    json={"discord_token": "fake"},
-                    headers={"Authorization": f"Bearer {token}"},
-                )
-        assert r.status_code == 200
-        data = r.json()
-        assert [g["id"] for g in data] == ["g_admin", "g_gm"]
+        assert [g["id"] for g in r.json()] == ["g_manage", "g_admin", "g_member"]
 
     def test_rejects_non_admin(self, client):
         with patch("app.modules.campaigns.router.settings") as mock_settings:
@@ -545,27 +597,6 @@ class TestDiscordGuilds:
                     headers={"Authorization": f"Bearer {token}"},
                 )
         assert r.status_code == 400
-
-
-# ---------------------------------------------------------------------------
-# /api/campaigns/bot-invite-url
-# ---------------------------------------------------------------------------
-
-class TestBotInviteUrl:
-    def test_returns_bot_invite_url_without_auth(self, client):
-        with patch("app.modules.campaigns.router.settings") as mock_settings:
-            mock_settings.DISCORD_CLIENT_ID = "1234567890"
-            r = client.get("/api/campaigns/bot-invite-url")
-        assert r.status_code == 200
-        assert r.json() == {
-            "url": "https://discord.com/oauth2/authorize?client_id=1234567890&scope=bot&permissions=0"
-        }
-
-    def test_returns_503_when_client_id_missing(self, client):
-        with patch("app.modules.campaigns.router.settings") as mock_settings:
-            mock_settings.DISCORD_CLIENT_ID = ""
-            r = client.get("/api/campaigns/bot-invite-url")
-        assert r.status_code == 503
 
 
 # ---------------------------------------------------------------------------

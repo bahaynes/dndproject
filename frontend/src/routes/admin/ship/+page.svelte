@@ -218,7 +218,8 @@
 			}
 			const maps = Array.isArray(parsed.maps) ? parsed.maps : [];
 			const hexCount = maps.reduce(
-				(sum: number, m: { hexes?: unknown[] }) => sum + (Array.isArray(m.hexes) ? m.hexes.length : 0),
+				(sum: number, m: { hexes?: unknown[] }) =>
+					sum + (Array.isArray(m.hexes) ? m.hexes.length : 0),
 				0
 			);
 			importPreview = {
@@ -264,7 +265,7 @@
 	<LoadingSpinner size="lg" />
 {:else}
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-		<section class="panel p-5 space-y-4">
+		<section class="panel space-y-4 p-5">
 			<h2 class="text-base font-semibold text-base-content">Bulletin &amp; Display</h2>
 
 			<div>
@@ -273,7 +274,7 @@
 				</label>
 				<input
 					id="camp-hub-name"
-					class="input input-bordered input-sm w-full"
+					class="input-bordered input input-sm w-full"
 					bind:value={editName}
 					placeholder="e.g. Crossroads Keep"
 				/>
@@ -285,7 +286,7 @@
 				</label>
 				<textarea
 					id="camp-motd"
-					class="textarea textarea-bordered w-full text-sm"
+					class="textarea-bordered textarea w-full text-sm"
 					rows="3"
 					bind:value={editMotd}
 					placeholder="Announcement shown to all players on the Dashboard..."
@@ -293,10 +294,7 @@
 			</div>
 
 			<div>
-				<label
-					for="camp-starting-gold"
-					class="mb-1 block text-xs font-medium text-base-content/75"
-				>
+				<label for="camp-starting-gold" class="mb-1 block text-xs font-medium text-base-content/75">
 					Starting Gold (GP) for new characters
 				</label>
 				<input
@@ -304,29 +302,30 @@
 					type="number"
 					min="0"
 					step="1"
-					class="input input-bordered input-sm w-full"
+					class="input-bordered input input-sm w-full"
 					bind:value={editStartingGold}
 				/>
 			</div>
 
 			{#if saveMsg}
-				<div class="alert alert-success text-xs">{saveMsg}</div>
+				<div class="alert text-xs alert-success">{saveMsg}</div>
 			{/if}
 			{#if saveError}
-				<div class="alert alert-error text-xs">{saveError}</div>
+				<div class="alert text-xs alert-error">{saveError}</div>
 			{/if}
 
 			<div class="flex justify-end">
-				<button class="btn btn-primary btn-sm" on:click={saveSettings} disabled={saving}>
+				<button class="btn btn-sm btn-primary" on:click={saveSettings} disabled={saving}>
 					{saving ? 'Saving...' : 'Save Settings'}
 				</button>
 			</div>
 		</section>
 
-		<section class="panel p-5 space-y-4">
+		<section class="panel space-y-4 p-5">
 			<h2 class="text-base font-semibold text-base-content">Starter World Presets</h2>
 			<p class="text-xs leading-relaxed text-base-content/70">
-				Choose a starting premise for this campaign. Uses non-destructive merge—safe to run multiple times.
+				Choose a starting premise for this campaign. Uses non-destructive merge—safe to run multiple
+				times.
 			</p>
 			{#if presets.length > 0}
 				<div>
@@ -335,7 +334,7 @@
 					</label>
 					<select
 						id="starter-preset"
-						class="select select-bordered select-sm w-full"
+						class="select-bordered select w-full select-sm"
 						bind:value={selectedPreset}
 					>
 						{#each presets as preset}
@@ -344,7 +343,9 @@
 					</select>
 				</div>
 				{#if activePreset}
-					<div class="rounded-lg border border-base-content/10 bg-base-200/40 p-3 text-xs space-y-2">
+					<div
+						class="space-y-2 rounded-lg border border-base-content/10 bg-base-200/40 p-3 text-xs"
+					>
 						{#if activePreset.summary}
 							<p class="leading-relaxed text-base-content/80">{activePreset.summary}</p>
 						{/if}
@@ -361,23 +362,27 @@
 				{/if}
 			{/if}
 			{#if seedMsg}
-				<div class="alert alert-success text-xs">{seedMsg}</div>
+				<div class="alert text-xs alert-success">{seedMsg}</div>
 			{/if}
 			<div>
-				<button class="btn btn-outline btn-primary btn-sm" on:click={seedStarterData} disabled={seeding}>
+				<button
+					class="btn btn-outline btn-sm btn-primary"
+					on:click={seedStarterData}
+					disabled={seeding}
+				>
 					{seeding ? 'Loading Starter World...' : 'Load Starter World'}
 				</button>
 			</div>
 		</section>
 	</div>
 
-	<section class="panel mt-6 p-5 space-y-4">
+	<section class="panel mt-6 space-y-4 p-5">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div>
 				<h2 class="text-base font-semibold text-base-content">World Import / Export</h2>
 				<p class="text-xs text-base-content/70">
-					Back up or move your hub, factions, store catalog, quests, and hex maps between campaigns as a
-					portable <code>.world.json</code> bundle. Characters and session logs are never overwritten.
+					Back up or move your hub, factions, store catalog, quests, and hex maps between campaigns
+					as a portable <code>.world.json</code> bundle. Characters and session logs are never overwritten.
 				</p>
 			</div>
 			<button class="btn btn-outline btn-sm" on:click={exportWorld} disabled={exporting}>
@@ -396,7 +401,7 @@
 					id="world-import-file"
 					type="file"
 					accept=".json,application/json"
-					class="file-input file-input-bordered file-input-sm w-full"
+					class="file-input-bordered file-input w-full file-input-sm"
 					on:change={handleFileSelect}
 				/>
 			</div>
@@ -407,51 +412,61 @@
 				</label>
 				<select
 					id="world-import-mode"
-					class="select select-bordered select-sm w-full"
+					class="select-bordered select w-full select-sm"
 					bind:value={importMode}
 				>
 					<option value="merge">Merge (Upsert by name, keep existing records)</option>
-					<option value="replace">Replace World (Clear old world, keep characters &amp; sessions)</option>
+					<option value="replace"
+						>Replace World (Clear old world, keep characters &amp; sessions)</option
+					>
 				</select>
 			</div>
 		</div>
 
 		{#if importPreview}
-			<div class="rounded-lg border border-primary/30 bg-base-200/60 p-3 text-xs space-y-2">
+			<div class="space-y-2 rounded-lg border border-primary/30 bg-base-200/60 p-3 text-xs">
 				<div class="flex flex-wrap items-center justify-between gap-2">
-					<span class="font-semibold text-base-content">Ready to import: {importPreview.world_name}</span>
-					<button class="btn btn-primary btn-xs" on:click={importWorld} disabled={importing}>
-						{importing ? 'Importing...' : `Confirm ${importMode === 'replace' ? 'Replace' : 'Merge'} Import`}
+					<span class="font-semibold text-base-content"
+						>Ready to import: {importPreview.world_name}</span
+					>
+					<button class="btn btn-xs btn-primary" on:click={importWorld} disabled={importing}>
+						{importing
+							? 'Importing...'
+							: `Confirm ${importMode === 'replace' ? 'Replace' : 'Merge'} Import`}
 					</button>
 				</div>
 				<div class="flex flex-wrap gap-2 text-base-content/75">
 					<span class="badge badge-ghost badge-sm">{importPreview.factions} factions</span>
 					<span class="badge badge-ghost badge-sm">{importPreview.items} items</span>
 					<span class="badge badge-ghost badge-sm">{importPreview.missions} quests</span>
-					<span class="badge badge-ghost badge-sm">{importPreview.maps} maps ({importPreview.hexes} hexes)</span>
+					<span class="badge badge-ghost badge-sm"
+						>{importPreview.maps} maps ({importPreview.hexes} hexes)</span
+					>
 				</div>
 			</div>
 		{/if}
 
 		{#if worldMsg}
-			<div class="alert alert-success text-xs">{worldMsg}</div>
+			<div class="alert text-xs alert-success">{worldMsg}</div>
 		{/if}
 		{#if worldError}
-			<div class="alert alert-error text-xs">{worldError}</div>
+			<div class="alert text-xs alert-error">{worldError}</div>
 		{/if}
 	</section>
 
 	<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-		<section class="panel p-5 space-y-4">
+		<section class="panel space-y-4 p-5">
 			<div>
 				<h2 class="text-base font-semibold text-base-content">Discord Role Mapping</h2>
 				<p class="text-xs text-base-content/70">
-					Choose which Discord server roles map to Campaign Admin (DM/GM) and Player when members join.
+					Choose which Discord server roles map to Campaign Admin (DM/GM) and Player when members
+					join. Site admins are always DMs. With no player role set, any member of the server can
+					join as a player.
 				</p>
 			</div>
 
 			{#if rolesWarning}
-				<div class="alert alert-warning text-xs">{rolesWarning}</div>
+				<div class="alert text-xs alert-warning">{rolesWarning}</div>
 			{/if}
 
 			{#if botConnected}
@@ -461,7 +476,7 @@
 					</label>
 					<select
 						id="dm-role-select"
-						class="select select-bordered select-sm w-full"
+						class="select-bordered select w-full select-sm"
 						bind:value={dmRoleId}
 					>
 						<option value="">Auto (match GM / DM role name)</option>
@@ -472,15 +487,18 @@
 				</div>
 
 				<div>
-					<label for="player-role-select" class="mb-1 block text-xs font-medium text-base-content/75">
+					<label
+						for="player-role-select"
+						class="mb-1 block text-xs font-medium text-base-content/75"
+					>
 						Player Role
 					</label>
 					<select
 						id="player-role-select"
-						class="select select-bordered select-sm w-full"
+						class="select-bordered select w-full select-sm"
 						bind:value={playerRoleId}
 					>
-						<option value="">None configured</option>
+						<option value="">Any server member</option>
 						{#each discordRoles as role}
 							<option value={role.id}>@{role.name}</option>
 						{/each}
@@ -494,41 +512,48 @@
 					<input
 						id="dm-role-input"
 						type="text"
-						class="input input-bordered input-sm w-full"
-						placeholder="Leave blank for Auto (GM / DM)"
+						class="input-bordered input input-sm w-full"
+						placeholder="Leave blank: only site admins are DMs"
 						bind:value={dmRoleId}
 					/>
 				</div>
 
 				<div>
-					<label for="player-role-input" class="mb-1 block text-xs font-medium text-base-content/75">
+					<label
+						for="player-role-input"
+						class="mb-1 block text-xs font-medium text-base-content/75"
+					>
 						Player Role ID
 					</label>
 					<input
 						id="player-role-input"
 						type="text"
-						class="input input-bordered input-sm w-full"
-						placeholder="Discord Role ID"
+						class="input-bordered input input-sm w-full"
+						placeholder="Leave blank: any server member can join"
 						bind:value={playerRoleId}
 					/>
 				</div>
+				<p class="text-xs text-base-content/60">
+					To copy a role ID: turn on Discord's User Settings → Advanced → Developer Mode, open the
+					profile of someone with the role, right-click the role and choose Copy Role ID.
+				</p>
 			{/if}
 
 			{#if rolesMsg}
-				<div class="alert alert-success text-xs">{rolesMsg}</div>
+				<div class="alert text-xs alert-success">{rolesMsg}</div>
 			{/if}
 			{#if rolesError}
-				<div class="alert alert-error text-xs">{rolesError}</div>
+				<div class="alert text-xs alert-error">{rolesError}</div>
 			{/if}
 
 			<div>
-				<button class="btn btn-primary btn-sm" on:click={saveDiscordRoles} disabled={savingRoles}>
+				<button class="btn btn-sm btn-primary" on:click={saveDiscordRoles} disabled={savingRoles}>
 					{savingRoles ? 'Saving...' : 'Save Role Mapping'}
 				</button>
 			</div>
 		</section>
 
-		<section class="panel p-5 space-y-4">
+		<section class="panel space-y-4 p-5">
 			<div>
 				<h2 class="text-base font-semibold text-base-content">Campaign Members</h2>
 				<p class="text-xs text-base-content/70">
@@ -537,7 +562,7 @@
 			</div>
 
 			{#if membersError}
-				<div class="alert alert-error text-xs">{membersError}</div>
+				<div class="alert text-xs alert-error">{membersError}</div>
 			{/if}
 
 			{#if members.length === 0}
@@ -554,15 +579,13 @@
 									{/if}
 								</p>
 								<span
-									class="badge badge-xs {member.role === 'admin'
-										? 'badge-primary'
-										: 'badge-ghost'}"
+									class="badge badge-xs {member.role === 'admin' ? 'badge-primary' : 'badge-ghost'}"
 								>
 									{member.role}
 								</span>
 							</div>
 							<button
-								class="btn btn-xs btn-outline"
+								class="btn btn-outline btn-xs"
 								disabled={updatingMemberId === member.id || $auth.user?.id === member.id}
 								on:click={() => toggleMemberRole(member)}
 							>

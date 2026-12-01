@@ -220,6 +220,11 @@ async def eligible_campaigns(db: Session, discord_id: str) -> list:
     )
     if not rows:
         return []
+    # Site admins are DMs of every campaign they have an admin row in (same rule as /campaigns/join),
+    # so they need no live Discord check. Co-DMs who hold only a DM role still need the bot here:
+    # this flow keeps no Discord user token for the later /approve step.
+    if discord_id in discord_roles.parse_discord_ids(settings.ADMIN_DISCORD_IDS):
+        return [campaign for _, campaign in rows]
     bot_token = settings.DISCORD_BOT_TOKEN
     if not (isinstance(bot_token, str) and bot_token.strip()):
         if settings.APP_ENV == "production":
