@@ -371,6 +371,21 @@ describe('/admin/landing editor', () => {
 		});
 	});
 
+	test('waits for the session to be restored before loading (hard refresh)', async () => {
+		const setAuth = (auth as unknown as { set: (v: unknown) => void }).set;
+		setAuth({ isAuthenticated: false, token: null, user: null, campaign: null });
+		render(AdminLandingPage);
+		expect(api).not.toHaveBeenCalled();
+
+		setAuth({
+			isAuthenticated: true,
+			token: 'admin-jwt',
+			user: { id: 1, username: 'DM', role: 'admin' },
+			campaign: { id: 1, name: 'Rattleguard' }
+		});
+		await waitFor(() => expect(api).toHaveBeenCalledWith('GET', '/landing/current'));
+	});
+
 	test('validates missing slug when publishing and saves config via PUT /landing/current', async () => {
 		render(AdminLandingPage);
 

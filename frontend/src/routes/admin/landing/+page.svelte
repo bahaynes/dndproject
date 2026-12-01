@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import { api } from '$lib/api';
 	import { auth } from '$lib/auth';
 	import { API_BASE_URL } from '$lib/config';
@@ -116,7 +116,12 @@
 		Object.values(cardImageUrls).forEach((u) => URL.revokeObjectURL?.(u));
 	});
 
-	onMount(loadConfig);
+	// Wait for the layout to restore the session: on a hard refresh the auth store is still empty at mount.
+	let configRequested = false;
+	$: if ($auth.isAuthenticated && !configRequested) {
+		configRequested = true;
+		loadConfig();
+	}
 
 	async function loadConfig() {
 		loading = true;
