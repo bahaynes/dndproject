@@ -8,6 +8,19 @@ from . import schemas, service
 router = APIRouter()
 
 
+def _image_response(data: bytes | None, key: str, public: bool) -> Response:
+    if data is None:
+        raise HTTPException(status_code=404, detail="Image asset missing.")
+    return Response(
+        content=data,
+        media_type=service.detect_hero_media_type(key),
+        headers={
+            "Cache-Control": "public, max-age=3600" if public else "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.get("/primary", response_model=schemas.PublicLandingPage, tags=["Landing"])
 def get_primary_landing_page(db: Session = Depends(get_db)):
     """Return the site's designated primary published campaign landing page."""
@@ -108,3 +121,93 @@ def get_current_hero_image(
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.get("/by-slug/{slug}/cards/{card_id}/image", tags=["Landing"])
+def get_public_card_image(slug: str, card_id: int, db: Session = Depends(get_db)):
+    """Serve a card image (portrait, crest, gallery shot) for a published landing page."""
+    row = service.get_published_by_slug(db, slug)
+    card = service.get_card(db, row.campaign_id, card_id) if row else None
+    if not card or not card.image_key:
+        raise HTTPException(status_code=404, detail="Image not found.")
+    return _image_response(service.get_layer_storage().get_bytes(card.image_key), card.image_key, True)
+
+
+@router.get("/by-slug/{slug}/map-image", tags=["Landing"])
+def get_public_map_image(slug: str, db: Session = Depends(get_db)):
+    """Serve the featured map layer of a published landing page."""
+    row = service.get_published_by_slug(db, slug)
+    found = service.get_featured_map_image(row, db) if row else None
+    if not found:
+        raise HTTPException(status_code=404, detail="Map image not found.")
+    data, key = found
+    return Response(
+        content=data,
+        media_type="image/png" if key.lower().endswith(".png") else service.detect_hero_media_type(key),
+        headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.post("/current/cards", response_model=schemas.LandingPageAdminOut, tags=["Admin"])
+def create_card(
+    payload: schemas.LandingCardIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin_user),
+):
+    return service.create_card(db, current_user.campaign_id, payload)
+
+
+@router.put("/current/cards/{card_id}", response_model=schemas.LandingPageAdminOut, tags=["Admin"])
+def update_card(
+    card_id: int,
+    payload: schemas.LandingCardIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin_user),
+):
+    return service.update_card(db, current_user.campaign_id, card_id, payload)
+
+
+@router.delete("/current/cards/{card_id}", response_model=schemas.LandingPageAdminOut, tags=["Admin"])
+def delete_card(
+    card_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin_user),
+):
+    return service.delete_card(db, current_user.campaign_id, card_id)
+
+
+@router.post(
+    "/current/cards/{card_id}/image", response_model=schemas.LandingPageAdminOut, tags=["Admin"]
+)
+async def upload_card_image(
+    card_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin_user),
+):
+    raw_bytes = await file.read(service.MAX_HERO_IMAGE_BYTES + 1)
+    return service.save_card_image(db, current_user.campaign_id, card_id, raw_bytes)
+
+
+@router.delete(
+    "/current/cards/{card_id}/image", response_model=schemas.LandingPageAdminOut, tags=["Admin"]
+)
+def remove_card_image(
+    card_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin_user),
+):
+    return service.delete_card_image(db, current_user.campaign_id, card_id)
+
+
+@router.get("/current/cards/{card_id}/image", tags=["Admin"])
+def get_current_card_image(
+    card_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_admin_user),
+):
+    """Serve a card image for DM preview, even while unpublished."""
+    card = service.get_card(db, current_user.campaign_id, card_id)
+    if not card or not card.image_key:
+        raise HTTPException(status_code=404, detail="Image not found.")
+    return _image_response(service.get_layer_storage().get_bytes(card.image_key), card.image_key, False)

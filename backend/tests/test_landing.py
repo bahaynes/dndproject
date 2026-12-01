@@ -507,3 +507,140 @@ class TestHeroImageLifecycle:
         assert not any(p.is_file() for p in tmp_path.rglob("*"))
         assert client.get("/api/landing/by-slug/rattleguard/hero-image").status_code == 404
         assert client.get("/api/landing/current/hero-image", headers=admin_auth_headers).status_code == 404
+
+
+class TestLandingCardsAndMap:
+    def _publish(self, client, headers, **extra):
+        body = {"slug": "frontier", "is_published": True, **extra}
+        res = client.put("/api/landing/current", json=body, headers=headers)
+        assert res.status_code == 200, res.text
+        return res.json()
+
+    def test_cards_crud_images_and_scoping(
+        self, client, db_session, campaign, admin_auth_headers, tmp_path, monkeypatch
+    ):
+        storage = LocalMapLayerStorage(str(tmp_path))
+        monkeypatch.setattr(landing_service, "get_layer_storage", lambda: storage)
+        self._publish(client, admin_auth_headers)
+
+        res = client.post(
+            "/api/landing/current/cards",
+            json={"section": "people", "title": "Bramwell", "subtitle": "Quartermaster", "sort_order": 2},
+            headers=admin_auth_headers,
+        )
+        assert res.status_code == 200, res.text
+        res = client.post(
+            "/api/landing/current/cards",
+            json={"section": "places", "title": "Highspire", "location_name": "Highspire", "sort_order": 1},
+            headers=admin_auth_headers,
+        )
+        cards = res.json()["cards"]
+        assert [c["title"] for c in cards] == ["Highspire", "Bramwell"]
+        people_id = cards[1]["id"]
+
+        # Validation: section and title.
+        assert client.post(
+            "/api/landing/current/cards", json={"section": "villains", "title": "X"}, headers=admin_auth_headers
+        ).status_code == 422
+        assert client.post(
+            "/api/landing/current/cards", json={"section": "people", "title": "  "}, headers=admin_auth_headers
+        ).status_code == 422
+
+        # location_name is dropped outside the places section.
+        res = client.put(
+            f"/api/landing/current/cards/{people_id}",
+            json={"section": "people", "title": "Bramwell", "location_name": "Rattleguard"},
+            headers=admin_auth_headers,
+        )
+        assert next(c for c in res.json()["cards"] if c["id"] == people_id)["location_name"] is None
+
+        # Image upload keeps alpha, is resized and served publicly.
+        crest = Image.new("RGBA", (2048, 1024), (0, 0, 0, 0))
+        crest.paste((200, 30, 30, 255), (512, 256, 1536, 768))
+        buf = BytesIO()
+        crest.save(buf, format="PNG")
+        png = buf.getvalue()
+        res = client.post(
+            f"/api/landing/current/cards/{people_id}/image",
+            files={"file": ("p.png", png, "image/png")},
+            headers=admin_auth_headers,
+        )
+        assert res.status_code == 200, res.text
+        public = client.get("/api/landing/by-slug/frontier").json()
+        url = next(c for c in public["cards"] if c["id"] == people_id)["image_url"]
+        img_res = client.get(url)
+        assert img_res.status_code == 200
+        with Image.open(BytesIO(img_res.content)) as img:
+            assert max(img.size) <= 1024
+            assert "A" in img.getbands()
+
+        # Another campaign's admin cannot touch this card.
+        _, other_headers = _create_other_campaign(db_session)
+        assert client.delete(f"/api/landing/current/cards/{people_id}", headers=other_headers).status_code == 404
+        assert client.get(f"/api/landing/current/cards/{people_id}/image", headers=other_headers).status_code == 404
+
+        res = client.delete(f"/api/landing/current/cards/{people_id}", headers=admin_auth_headers)
+        assert [c["title"] for c in res.json()["cards"]] == ["Highspire"]
+        assert client.get(url).status_code == 404
+        assert not any(tmp_path.rglob("card-*"))
+
+    def test_featured_map_pins_and_layer_validation(
+        self, client, db_session, campaign, admin_auth_headers, tmp_path, monkeypatch
+    ):
+        storage = LocalMapLayerStorage(str(tmp_path))
+        monkeypatch.setattr(landing_service, "get_layer_storage", lambda: storage)
+        key = storage.put_bytes("maps/1/topo.png", _make_image_bytes("PNG"))
+        hex_map = map_models.HexMap(
+            campaign_id=campaign.id, name="The High Fjords", hex_size=60, topo_image_key=key,
+            layer_bounds={"min_x": -500, "min_y": -400, "max_x": 500, "max_y": 400},
+        )
+        db_session.add(hex_map)
+        db_session.commit()
+        db_session.add_all([
+            map_models.Hex(map_id=hex_map.id, q=0, r=1, linked_location_name="Highspire"),
+            map_models.Hex(map_id=hex_map.id, q=2, r=-1, linked_location_name="Secret Ruin"),
+        ])
+        db_session.commit()
+
+        admin = client.get("/api/landing/current", headers=admin_auth_headers).json()
+        assert admin["available_maps"][0]["has_topo"] is True
+        assert admin["available_maps"][0]["has_satellite"] is False
+        assert admin["available_maps"][0]["location_names"] == ["Highspire", "Secret Ruin"]
+
+        # Satellite isn't baked; another campaign's map id is rejected.
+        res = client.put(
+            "/api/landing/current",
+            json={"slug": "frontier", "is_published": True, "featured_map_id": hex_map.id, "featured_map_layer": "satellite"},
+            headers=admin_auth_headers,
+        )
+        assert res.status_code == 400
+        other_camp, _ = _create_other_campaign(db_session)
+        other_map = map_models.HexMap(campaign_id=other_camp.id, name="Other", topo_image_key=key)
+        db_session.add(other_map)
+        db_session.commit()
+        res = client.put(
+            "/api/landing/current",
+            json={"slug": "frontier", "is_published": True, "featured_map_id": other_map.id, "featured_map_layer": "topo"},
+            headers=admin_auth_headers,
+        )
+        assert res.status_code == 400
+
+        self._publish(client, admin_auth_headers, featured_map_id=hex_map.id, featured_map_layer="topo")
+        client.post(
+            "/api/landing/current/cards",
+            json={"section": "places", "title": "Highspire", "location_name": "highspire"},
+            headers=admin_auth_headers,
+        )
+
+        public = client.get("/api/landing/by-slug/frontier").json()
+        m = public["map"]
+        assert m["name"] == "The High Fjords" and m["layer"] == "topo"
+        # Only locations with a place card are pinned; the ruin stays off the public map.
+        assert [p["title"] for p in m["pins"]] == ["Highspire"]
+        assert m["pins"][0]["x"] == 0
+        assert abs(m["pins"][0]["y"] - 60 * 3 ** 0.5) < 1e-6
+        assert client.get(m["image_url"]).status_code == 200
+
+        # Unpublishing hides the map image too.
+        client.put("/api/landing/current", json={"slug": "frontier", "is_published": False}, headers=admin_auth_headers)
+        assert client.get("/api/landing/by-slug/frontier/map-image").status_code == 404

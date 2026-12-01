@@ -1,6 +1,6 @@
 from datetime import datetime
 import re
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -67,6 +67,8 @@ class LandingPageUpdate(BaseModel):
     show_factions: bool = True
     show_world_stats: bool = True
     show_how_it_works: bool = True
+    featured_map_id: Optional[int] = None
+    featured_map_layer: Optional[Literal["topo", "satellite"]] = None
 
     @field_validator("slug", mode="before")
     @classmethod
@@ -164,6 +166,10 @@ class LandingPageAdminOut(BaseModel):
     show_world_stats: bool = True
     show_how_it_works: bool = True
     current_primary_campaign_name: Optional[str] = None
+    featured_map_id: Optional[int] = None
+    featured_map_layer: Optional[Literal["topo", "satellite"]] = None
+    available_maps: list["LandingMapOption"] = Field(default_factory=list)
+    cards: list["LandingCardAdminOut"] = Field(default_factory=list)
     updated_at: Optional[datetime] = None
 
 
@@ -215,4 +221,126 @@ class PublicLandingPage(BaseModel):
     upcoming_sessions: list[PublicSessionTeaser] = Field(default_factory=list)
     factions: list[PublicFactionTeaser] = Field(default_factory=list)
     world_stats: Optional[PublicWorldStats] = None
+    cards: list["PublicLandingCard"] = Field(default_factory=list)
+    map: Optional["PublicLandingMap"] = None
     updated_at: datetime
+
+
+LandingSection = Literal["people", "places", "gallery"]
+
+
+class LandingCardIn(BaseModel):
+    """Admin payload for a landing page card."""
+
+    section: LandingSection
+    title: str
+    subtitle: Optional[str] = None
+    body: Optional[str] = None
+    image_alt: Optional[str] = None
+    location_name: Optional[str] = None
+    sort_order: int = 0
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def _validate_title(cls, v):
+        if not isinstance(v, str):
+            raise ValueError("Title must be a string.")
+        cleaned = _clean_optional_single_line(v, "Title", 120)
+        if not cleaned:
+            raise ValueError("Title is required.")
+        return cleaned
+
+    @field_validator("subtitle", mode="before")
+    @classmethod
+    def _validate_subtitle(cls, v):
+        if v is not None and not isinstance(v, str):
+            raise ValueError("Subtitle must be a string.")
+        return _clean_optional_single_line(v, "Subtitle", 160)
+
+    @field_validator("image_alt", mode="before")
+    @classmethod
+    def _validate_alt(cls, v):
+        if v is not None and not isinstance(v, str):
+            raise ValueError("Image alt text must be a string.")
+        return _clean_optional_single_line(v, "Image alt text", 200)
+
+    @field_validator("location_name", mode="before")
+    @classmethod
+    def _validate_location(cls, v):
+        if v is not None and not isinstance(v, str):
+            raise ValueError("Map location must be a string.")
+        return _clean_optional_single_line(v, "Map location", 120)
+
+    @field_validator("body", mode="before")
+    @classmethod
+    def _validate_body(cls, v):
+        if v is None:
+            return None
+        if not isinstance(v, str):
+            raise ValueError("Card text must be a string.")
+        stripped = v.strip()
+        if not stripped:
+            return None
+        if "\x00" in stripped:
+            raise ValueError("Card text cannot contain null bytes.")
+        if len(stripped) > 2000:
+            raise ValueError("Card text cannot exceed 2,000 characters.")
+        return stripped
+
+
+class LandingCardAdminOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    section: LandingSection
+    title: str
+    subtitle: Optional[str] = None
+    body: Optional[str] = None
+    has_image: bool = False
+    image_alt: Optional[str] = None
+    location_name: Optional[str] = None
+    sort_order: int = 0
+    updated_at: Optional[datetime] = None
+
+
+class LandingMapOption(BaseModel):
+    """A campaign map the DM can feature, with which baked layers it has."""
+
+    id: int
+    name: str
+    has_topo: bool
+    has_satellite: bool
+    location_names: list[str] = Field(default_factory=list)
+
+
+class PublicLandingCard(BaseModel):
+    id: int
+    section: LandingSection
+    title: str
+    subtitle: Optional[str] = None
+    body: Optional[str] = None
+    image_url: Optional[str] = None
+    image_alt: Optional[str] = None
+
+
+class PublicMapPin(BaseModel):
+    """A place card pinned on the featured map, in the layer's world coordinates."""
+
+    card_id: int
+    title: str
+    x: float
+    y: float
+    image_url: Optional[str] = None
+
+
+class PublicLandingMap(BaseModel):
+    name: str
+    layer: Literal["topo", "satellite"]
+    image_url: str
+    bounds: dict[str, float]
+    hex_size: int
+    pins: list[PublicMapPin] = Field(default_factory=list)
+
+
+LandingPageAdminOut.model_rebuild()
+PublicLandingPage.model_rebuild()

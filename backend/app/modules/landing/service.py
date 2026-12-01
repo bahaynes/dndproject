@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from io import BytesIO
+import hashlib
 import logging
+import math
 
 from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError, features
@@ -17,6 +19,9 @@ from . import models, schemas
 logger = logging.getLogger(__name__)
 
 MAX_HERO_IMAGE_BYTES = 5 * 1024 * 1024
+HERO_MAX_SIZE = (1920, 1080)
+CARD_MAX_SIZE = (1024, 1024)
+_SQRT3 = math.sqrt(3)
 _UPCOMING_SESSION_STATUSES = ("Scheduled", "Open", "Contested", "Confirmed")
 _ALLOWED_IMAGE_FORMATS = {"PNG", "JPEG", "WEBP"}
 
@@ -112,12 +117,16 @@ def build_admin_out(db: Session, campaign_id: int) -> schemas.LandingPageAdminOu
 
     row = get_landing_by_campaign_id(db, campaign_id)
     other_primary_name = _get_other_primary_campaign_name(db, campaign_id)
+    available_maps = _map_options(db, campaign_id)
+    cards = [_card_admin_out(c) for c in list_cards(db, campaign_id)]
 
     if not row:
         return schemas.LandingPageAdminOut(
             campaign_id=campaign.id,
             campaign_name=campaign.name,
             current_primary_campaign_name=other_primary_name,
+            available_maps=available_maps,
+            cards=cards,
         )
 
     return schemas.LandingPageAdminOut(
@@ -138,6 +147,10 @@ def build_admin_out(db: Session, campaign_id: int) -> schemas.LandingPageAdminOu
         show_world_stats=bool(row.show_world_stats),
         show_how_it_works=bool(row.show_how_it_works),
         current_primary_campaign_name=other_primary_name,
+        featured_map_id=row.featured_map_id,
+        featured_map_layer=row.featured_map_layer,
+        available_maps=available_maps,
+        cards=cards,
         updated_at=row.updated_at,
     )
 
@@ -170,6 +183,16 @@ def upsert_landing(
                 detail="That URL slug is already in use by another campaign.",
             )
 
+    if payload.featured_map_id is not None:
+        db_map = _campaign_map(db, campaign_id, payload.featured_map_id)
+        if not db_map:
+            raise HTTPException(status_code=400, detail="Featured map not found in this campaign.")
+        if not payload.featured_map_layer or not _layer_key(db_map, payload.featured_map_layer):
+            raise HTTPException(
+                status_code=400,
+                detail="Pick a baked layer (topo or satellite) for the featured map.",
+            )
+
     if payload.is_primary:
         (
             db.query(models.CampaignLandingPage)
@@ -197,14 +220,18 @@ def upsert_landing(
     row.show_factions = payload.show_factions
     row.show_world_stats = payload.show_world_stats
     row.show_how_it_works = payload.show_how_it_works
+    row.featured_map_id = payload.featured_map_id
+    row.featured_map_layer = payload.featured_map_layer if payload.featured_map_id else None
     row.updated_at = _utc_now_naive()
 
     db.commit()
     return build_admin_out(db, campaign_id)
 
 
-def process_hero_image(raw_bytes: bytes) -> tuple[bytes, str, str]:
-    """Validate, EXIF-orient, resize, and re-encode an uploaded hero banner image."""
+def process_hero_image(
+    raw_bytes: bytes, max_size: tuple[int, int] = HERO_MAX_SIZE
+) -> tuple[bytes, str, str]:
+    """Validate, EXIF-orient, resize, and re-encode an uploaded landing image (alpha kept for WebP)."""
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
     if len(raw_bytes) > MAX_HERO_IMAGE_BYTES:
@@ -219,7 +246,7 @@ def process_hero_image(raw_bytes: bytes) -> tuple[bytes, str, str]:
                     detail="Only PNG, JPEG, and WebP images are supported.",
                 )
             img = ImageOps.exif_transpose(opened)
-            img.thumbnail((1920, 1080), Image.Resampling.LANCZOS)
+            img.thumbnail(max_size, Image.Resampling.LANCZOS)
 
             has_alpha = img.mode in ("RGBA", "LA", "PA") or (
                 img.mode == "P" and "transparency" in img.info
@@ -398,6 +425,8 @@ def build_public_landing(
             upcoming_sessions=upcoming_count,
         )
 
+    cards = list_cards(db, row.campaign_id)
+
     return schemas.PublicLandingPage(
         slug=row.slug or "",
         campaign_name=campaign_name,
@@ -414,5 +443,261 @@ def build_public_landing(
         upcoming_sessions=upcoming_sessions,
         factions=factions,
         world_stats=world_stats,
+        cards=[_public_card(row, c) for c in cards],
+        map=_public_map(db, row, cards),
         updated_at=row.updated_at,
     )
+
+
+# --- Featured map -----------------------------------------------------------
+
+
+def _campaign_map(db: Session, campaign_id: int, map_id: int) -> map_models.HexMap | None:
+    return (
+        db.query(map_models.HexMap)
+        .filter(map_models.HexMap.id == map_id, map_models.HexMap.campaign_id == campaign_id)
+        .first()
+    )
+
+
+def _layer_key(db_map: map_models.HexMap, layer: str | None) -> str | None:
+    if layer == "topo":
+        return db_map.topo_image_key
+    if layer == "satellite":
+        return db_map.satellite_image_key
+    return None
+
+
+def _map_options(db: Session, campaign_id: int) -> list[schemas.LandingMapOption]:
+    maps = (
+        db.query(map_models.HexMap)
+        .filter(map_models.HexMap.campaign_id == campaign_id)
+        .order_by(map_models.HexMap.id.asc())
+        .all()
+    )
+    options = []
+    for m in maps:
+        names = sorted(
+            {
+                name
+                for (name,) in db.query(map_models.Hex.linked_location_name)
+                .filter(map_models.Hex.map_id == m.id, map_models.Hex.linked_location_name.isnot(None))
+                .all()
+                if name
+            }
+        )
+        options.append(
+            schemas.LandingMapOption(
+                id=m.id,
+                name=m.name,
+                has_topo=bool(m.topo_image_key),
+                has_satellite=bool(m.satellite_image_key),
+                location_names=names,
+            )
+        )
+    return options
+
+
+def get_featured_map_image(row: models.CampaignLandingPage, db: Session) -> tuple[bytes, str] | None:
+    """Return (bytes, key) of the published page's featured map layer, or None."""
+    if not row.featured_map_id:
+        return None
+    db_map = _campaign_map(db, row.campaign_id, row.featured_map_id)
+    key = _layer_key(db_map, row.featured_map_layer) if db_map else None
+    if not key:
+        return None
+    data = get_layer_storage().get_bytes(key)
+    return (data, key) if data is not None else None
+
+
+def _hex_center(q: int, r: int, size: float) -> tuple[float, float]:
+    # Same flat-top axial layout as frontend/src/lib/utils/hexMath.ts hexToPixel.
+    return size * 1.5 * q, size * (_SQRT3 / 2 * q + _SQRT3 * r)
+
+
+def _public_map(
+    db: Session, row: models.CampaignLandingPage, cards: list[models.CampaignLandingCard]
+) -> schemas.PublicLandingMap | None:
+    if not row.featured_map_id or not row.slug:
+        return None
+    db_map = _campaign_map(db, row.campaign_id, row.featured_map_id)
+    if not db_map or not db_map.layer_bounds or not _layer_key(db_map, row.featured_map_layer):
+        return None
+
+    hex_size = db_map.hex_size or 60
+    wanted = {
+        c.location_name.strip().lower(): c
+        for c in cards
+        if c.section == "places" and c.location_name
+    }
+    pins: list[schemas.PublicMapPin] = []
+    if wanted:
+        hexes = (
+            db.query(map_models.Hex)
+            .filter(map_models.Hex.map_id == db_map.id, map_models.Hex.linked_location_name.isnot(None))
+            .all()
+        )
+        seen: set[int] = set()
+        for h in hexes:
+            card = wanted.get((h.linked_location_name or "").strip().lower())
+            if not card or card.id in seen:
+                continue
+            seen.add(card.id)
+            x, y = _hex_center(h.q, h.r, hex_size)
+            pins.append(
+                schemas.PublicMapPin(
+                    card_id=card.id, title=card.title, x=x, y=y, image_url=_public_card_image_url(row, card)
+                )
+            )
+
+    key = _layer_key(db_map, row.featured_map_layer) or ""
+    version = hashlib.sha1(key.encode()).hexdigest()[:8]
+    return schemas.PublicLandingMap(
+        name=db_map.name,
+        layer=row.featured_map_layer,
+        image_url=f"/api/landing/by-slug/{row.slug}/map-image?v={version}",
+        bounds={k: float(v) for k, v in db_map.layer_bounds.items()},
+        hex_size=hex_size,
+        pins=pins,
+    )
+
+
+# --- Cards ------------------------------------------------------------------
+
+
+def list_cards(db: Session, campaign_id: int) -> list[models.CampaignLandingCard]:
+    return (
+        db.query(models.CampaignLandingCard)
+        .filter(models.CampaignLandingCard.campaign_id == campaign_id)
+        .order_by(models.CampaignLandingCard.sort_order.asc(), models.CampaignLandingCard.id.asc())
+        .all()
+    )
+
+
+def get_card(db: Session, campaign_id: int, card_id: int) -> models.CampaignLandingCard | None:
+    return (
+        db.query(models.CampaignLandingCard)
+        .filter(
+            models.CampaignLandingCard.id == card_id,
+            models.CampaignLandingCard.campaign_id == campaign_id,
+        )
+        .first()
+    )
+
+
+def _require_card(db: Session, campaign_id: int, card_id: int) -> models.CampaignLandingCard:
+    card = get_card(db, campaign_id, card_id)
+    if not card:
+        raise HTTPException(status_code=404, detail="Card not found.")
+    return card
+
+
+def _card_admin_out(card: models.CampaignLandingCard) -> schemas.LandingCardAdminOut:
+    return schemas.LandingCardAdminOut(
+        id=card.id,
+        section=card.section,
+        title=card.title,
+        subtitle=card.subtitle,
+        body=card.body,
+        has_image=bool(card.image_key),
+        image_alt=card.image_alt,
+        location_name=card.location_name,
+        sort_order=card.sort_order or 0,
+        updated_at=card.updated_at,
+    )
+
+
+def _public_card_image_url(
+    row: models.CampaignLandingPage, card: models.CampaignLandingCard
+) -> str | None:
+    if not row.slug or not card.image_key:
+        return None
+    return f"/api/landing/by-slug/{row.slug}/cards/{card.id}/image?v={_hero_cache_version(card.updated_at)}"
+
+
+def _public_card(
+    row: models.CampaignLandingPage, card: models.CampaignLandingCard
+) -> schemas.PublicLandingCard:
+    return schemas.PublicLandingCard(
+        id=card.id,
+        section=card.section,
+        title=card.title,
+        subtitle=card.subtitle,
+        body=card.body,
+        image_url=_public_card_image_url(row, card),
+        image_alt=card.image_alt,
+    )
+
+
+def _apply_card(card: models.CampaignLandingCard, payload: schemas.LandingCardIn) -> None:
+    card.section = payload.section
+    card.title = payload.title
+    card.subtitle = payload.subtitle
+    card.body = payload.body
+    card.image_alt = payload.image_alt
+    card.location_name = payload.location_name if payload.section == "places" else None
+    card.sort_order = payload.sort_order
+    card.updated_at = _utc_now_naive()
+
+
+def create_card(
+    db: Session, campaign_id: int, payload: schemas.LandingCardIn
+) -> schemas.LandingPageAdminOut:
+    card = models.CampaignLandingCard(campaign_id=campaign_id)
+    _apply_card(card, payload)
+    db.add(card)
+    db.commit()
+    return build_admin_out(db, campaign_id)
+
+
+def update_card(
+    db: Session, campaign_id: int, card_id: int, payload: schemas.LandingCardIn
+) -> schemas.LandingPageAdminOut:
+    card = _require_card(db, campaign_id, card_id)
+    _apply_card(card, payload)
+    db.commit()
+    return build_admin_out(db, campaign_id)
+
+
+def _delete_stored(key: str | None) -> None:
+    if not key:
+        return
+    try:
+        get_layer_storage().delete_bytes(key)
+    except Exception:
+        logger.warning("Failed to delete landing image key %s", key, exc_info=True)
+
+
+def delete_card(db: Session, campaign_id: int, card_id: int) -> schemas.LandingPageAdminOut:
+    card = _require_card(db, campaign_id, card_id)
+    _delete_stored(card.image_key)
+    db.delete(card)
+    db.commit()
+    return build_admin_out(db, campaign_id)
+
+
+def save_card_image(
+    db: Session, campaign_id: int, card_id: int, raw_bytes: bytes
+) -> schemas.LandingPageAdminOut:
+    card = _require_card(db, campaign_id, card_id)
+    encoded, ext, mime = process_hero_image(raw_bytes, CARD_MAX_SIZE)
+    old_key = card.image_key
+    stored_key = get_layer_storage().put_bytes(
+        f"campaigns/{campaign_id}/landing/card-{card.id}.{ext}", encoded, content_type=mime
+    )
+    if old_key and old_key != stored_key:
+        _delete_stored(old_key)
+    card.image_key = stored_key
+    card.updated_at = _utc_now_naive()
+    db.commit()
+    return build_admin_out(db, campaign_id)
+
+
+def delete_card_image(db: Session, campaign_id: int, card_id: int) -> schemas.LandingPageAdminOut:
+    card = _require_card(db, campaign_id, card_id)
+    if card.image_key:
+        _delete_stored(card.image_key)
+        card.image_key = None
+        card.updated_at = _utc_now_naive()
+        db.commit()
+    return build_admin_out(db, campaign_id)

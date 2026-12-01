@@ -48,6 +48,10 @@ class CampaignLandingPage(Base):
         Boolean, nullable=False, default=True, server_default=sa.true()
     )
 
+    # Optional map section: one of the campaign's baked map layers, with place-card crests pinned on it.
+    featured_map_id = Column(Integer, ForeignKey("hex_maps.id"), nullable=True)
+    featured_map_layer = Column(String(16), nullable=True)  # "topo" | "satellite"
+
     updated_at = Column(
         DateTime,
         nullable=False,
@@ -55,3 +59,21 @@ class CampaignLandingPage(Base):
     )
 
     campaign = relationship("Campaign")
+
+
+class CampaignLandingCard(Base):
+    """An image card on a campaign landing page: a person, a place (optionally pinned on the map) or a gallery shot."""
+
+    __tablename__ = "campaign_landing_cards"
+
+    id = Column(Integer, primary_key=True, index=True)
+    campaign_id = Column(Integer, ForeignKey("campaigns.id"), nullable=False, index=True)
+    section = Column(String(16), nullable=False)  # "people" | "places" | "gallery"
+    title = Column(String(120), nullable=False)
+    subtitle = Column(String(160), nullable=True)
+    body = Column(Text, nullable=True)
+    image_key = Column(String(255), nullable=True)
+    image_alt = Column(String(200), nullable=True)
+    location_name = Column(String(120), nullable=True)  # matches Hex.linked_location_name for a map pin
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    updated_at = Column(DateTime, nullable=False, default=_utc_now_naive)
