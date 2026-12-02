@@ -20,7 +20,11 @@ from .storage import MapLayerStorage
 logger = logging.getLogger(__name__)
 
 TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# Public instances, tried in order: the main one is often overloaded or unreachable.
+OVERPASS_URLS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+)
 # Overpass policy asks for a User-Agent that uniquely identifies the app.
 HTTP_HEADERS = {
     "User-Agent": (
@@ -177,13 +181,22 @@ class OverpassUnavailable(Exception):
 
 
 async def _query_overpass(query: str) -> list[dict]:
-    """Run one Overpass query, pausing and retrying when the server is busy."""
+    """Run one Overpass query, moving to the next instance when one can't be reached."""
+    for i, url in enumerate(OVERPASS_URLS):
+        try:
+            return await _query_overpass_at(url, query)
+        except httpx.TransportError as exc:
+            if i == len(OVERPASS_URLS) - 1:
+                raise OverpassUnavailable(type(exc).__name__) from exc
+            logger.warning("Overpass %s unreachable (%s); trying the next instance", url, type(exc).__name__)
+    raise OverpassUnavailable("no response")
+
+
+async def _query_overpass_at(url: str, query: str) -> list[dict]:
+    """Run one Overpass query on one instance, pausing and retrying when the server is busy."""
     async with httpx.AsyncClient(timeout=OVERPASS_QUERY_TIMEOUT_S + 5, headers=HTTP_HEADERS) as client:
         for attempt in range(1, OVERPASS_MAX_ATTEMPTS + 1):
-            try:
-                resp = await client.post(OVERPASS_URL, data={"data": query})
-            except httpx.HTTPError as exc:
-                raise OverpassUnavailable(f"{type(exc).__name__}") from exc
+            resp = await client.post(url, data={"data": query})
             if resp.status_code in OVERPASS_RETRY_STATUSES and attempt < OVERPASS_MAX_ATTEMPTS:
                 await asyncio.sleep(OVERPASS_RETRY_PAUSE_S)
                 continue
