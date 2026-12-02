@@ -10,3 +10,4 @@ from .modules.factions import models as faction_models
 from .modules.ship import models as ship_models
 from .modules.ledger import models as ledger_models
 from .modules.oauth import models as oauth_models
+from .modules.landing import models as landing_models
