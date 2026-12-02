@@ -49,7 +49,8 @@
 			} else if (!res.ok) {
 				error = `Failed to load campaign landing page (${res.status}).`;
 			} else {
-				landing = await res.json();
+				const body = await res.json();
+				if (seq === requestSeq) landing = body;
 			}
 		} catch {
 			if (seq !== requestSeq) return;

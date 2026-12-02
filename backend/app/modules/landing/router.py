@@ -96,13 +96,13 @@ def update_current_landing_page(
 
 
 @router.post("/current/hero-image", response_model=schemas.LandingPageAdminOut, tags=["Admin"])
-async def upload_current_hero_image(
+def upload_current_hero_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_admin_user),
 ):
     """Upload, validate, and optimize a hero banner image for the active campaign."""
-    raw_bytes = await file.read(service.MAX_HERO_IMAGE_BYTES + 1)
+    raw_bytes = file.file.read(service.MAX_HERO_IMAGE_BYTES + 1)
     return service.save_hero_image(db, current_user.campaign_id, raw_bytes)
 
 
@@ -195,13 +195,13 @@ def delete_card(
 @router.post(
     "/current/cards/{card_id}/image", response_model=schemas.LandingPageAdminOut, tags=["Admin"]
 )
-async def upload_card_image(
+def upload_card_image(
     card_id: int,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_admin_user),
 ):
-    raw_bytes = await file.read(service.MAX_HERO_IMAGE_BYTES + 1)
+    raw_bytes = file.file.read(service.MAX_HERO_IMAGE_BYTES + 1)
     return service.save_card_image(db, current_user.campaign_id, card_id, raw_bytes)
 
 

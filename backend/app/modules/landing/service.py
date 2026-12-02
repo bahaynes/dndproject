@@ -293,15 +293,11 @@ def save_hero_image(
         content_type=mime,
     )
 
-    if old_key and old_key != stored_key:
-        try:
-            storage.delete_bytes(old_key)
-        except Exception:
-            logger.warning("Failed to remove previous hero image key %s", old_key, exc_info=True)
-
     row.hero_image_key = stored_key
     row.updated_at = _utc_now_naive()
     db.commit()
+    if old_key != stored_key:
+        _delete_stored(old_key)
     return build_admin_out(db, campaign_id)
 
 
@@ -309,13 +305,10 @@ def delete_hero_image(db: Session, campaign_id: int) -> schemas.LandingPageAdmin
     row = get_landing_by_campaign_id(db, campaign_id)
     if row and row.hero_image_key:
         old_key = row.hero_image_key
-        try:
-            get_layer_storage().delete_bytes(old_key)
-        except Exception:
-            logger.warning("Failed to delete hero image key %s", old_key, exc_info=True)
         row.hero_image_key = None
         row.updated_at = _utc_now_naive()
         db.commit()
+        _delete_stored(old_key)
     return build_admin_out(db, campaign_id)
 
 
@@ -525,16 +518,16 @@ def _public_map(
         return None
 
     hex_size = db_map.hex_size or 60
-    wanted = {
-        c.location_name.strip().lower(): c
-        for c in cards
-        if c.section == "places" and c.location_name
-    }
+    wanted: dict[str, models.CampaignLandingCard] = {}
+    for c in cards:  # already ordered by sort_order, id: the first card per name wins
+        if c.section == "places" and c.location_name:
+            wanted.setdefault(c.location_name.strip().lower(), c)
     pins: list[schemas.PublicMapPin] = []
     if wanted:
         hexes = (
             db.query(map_models.Hex)
             .filter(map_models.Hex.map_id == db_map.id, map_models.Hex.linked_location_name.isnot(None))
+            .order_by(map_models.Hex.id)
             .all()
         )
         seen: set[int] = set()
@@ -677,9 +670,10 @@ def _delete_stored(key: str | None) -> None:
 
 def delete_card(db: Session, campaign_id: int, card_id: int) -> schemas.LandingPageAdminOut:
     card = _require_card(db, campaign_id, card_id)
-    _delete_stored(card.image_key)
+    old_key = card.image_key
     db.delete(card)
     db.commit()
+    _delete_stored(old_key)
     return build_admin_out(db, campaign_id)
 
 
@@ -692,19 +686,20 @@ def save_card_image(
     stored_key = get_layer_storage().put_bytes(
         f"campaigns/{campaign_id}/landing/card-{card.id}.{ext}", encoded, content_type=mime
     )
-    if old_key and old_key != stored_key:
-        _delete_stored(old_key)
     card.image_key = stored_key
     card.updated_at = _utc_now_naive()
     db.commit()
+    if old_key != stored_key:
+        _delete_stored(old_key)
     return build_admin_out(db, campaign_id)
 
 
 def delete_card_image(db: Session, campaign_id: int, card_id: int) -> schemas.LandingPageAdminOut:
     card = _require_card(db, campaign_id, card_id)
     if card.image_key:
-        _delete_stored(card.image_key)
+        old_key = card.image_key
         card.image_key = None
         card.updated_at = _utc_now_naive()
         db.commit()
+        _delete_stored(old_key)
     return build_admin_out(db, campaign_id)

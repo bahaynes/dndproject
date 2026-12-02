@@ -41,6 +41,8 @@
 	let busy: Record<number, boolean> = {};
 	let errors: Record<number, string> = {};
 	let loadedVersions: Record<number, string> = {};
+	/** Server version each draft was built from, so edits survive unrelated refreshes. */
+	let draftVersions: Record<number, string> = {};
 	let newCard: Draft = blankDraft('people');
 	let creating = false;
 	let createError = '';
@@ -93,7 +95,8 @@
 		const next: Record<number, Draft> = {};
 		for (const c of list) {
 			const stamp = c.updated_at ?? '';
-			next[c.id] = loadedVersions[c.id] === stamp && drafts[c.id] ? drafts[c.id] : toDraft(c);
+			next[c.id] = draftVersions[c.id] === stamp && drafts[c.id] ? drafts[c.id] : toDraft(c);
+			draftVersions[c.id] = stamp;
 		}
 		drafts = next;
 		void syncImages(list);
@@ -113,7 +116,11 @@
 				const res = await fetch(`${API_BASE_URL}/landing/current/cards/${c.id}/image`, {
 					headers: { Authorization: `Bearer ${token}` }
 				});
-				if (res.ok) imageUrls = { ...imageUrls, [c.id]: URL.createObjectURL(await res.blob()) };
+				const blob = res.ok ? await res.blob() : null;
+				// A newer version started loading while this one was in flight.
+				if (!blob || loadedVersions[c.id] !== stamp) continue;
+				if (imageUrls[c.id]) URL.revokeObjectURL?.(imageUrls[c.id]);
+				imageUrls = { ...imageUrls, [c.id]: URL.createObjectURL(blob) };
 			} catch {
 				// Preview only
 			}

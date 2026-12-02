@@ -394,7 +394,9 @@
 			subtitle: c.subtitle,
 			body: c.body,
 			image_url: null,
-			image_alt: c.image_alt
+			image_alt: c.image_alt,
+			goal_gp: c.goal_gp,
+			funded_gp: c.funded_gp
 		})),
 		map: liveTeasers.map,
 		updated_at: savedConfig?.updated_at ?? new Date().toISOString()
@@ -476,7 +478,7 @@
 			<h2 id="landing-editor-heading" class="sr-only">Landing Page Configuration</h2>
 
 			<!-- Publishing & URL -->
-			<fieldset class="panel space-y-4 p-5">
+			<fieldset class="panel space-y-4 p-5" disabled={saving}>
 				<legend class="section-label px-1">Publishing &amp; URL</legend>
 
 				<div>
@@ -570,7 +572,7 @@
 			</fieldset>
 
 			<!-- Hero & Community -->
-			<fieldset class="panel space-y-4 p-5">
+			<fieldset class="panel space-y-4 p-5" disabled={saving}>
 				<legend class="section-label px-1">Hero &amp; Community</legend>
 
 				<div>
@@ -721,7 +723,7 @@
 			</fieldset>
 
 			<!-- Campaign Primer (Markdown) -->
-			<fieldset class="panel space-y-3 p-5">
+			<fieldset class="panel space-y-3 p-5" disabled={saving}>
 				<legend class="section-label px-1">Campaign Primer (Markdown)</legend>
 				<div>
 					<label for="landing-body" class="mb-1 block text-xs font-medium text-base-content/80">
@@ -745,7 +747,7 @@
 			</fieldset>
 
 			<!-- Public Sections -->
-			<fieldset class="panel space-y-3 p-5">
+			<fieldset class="panel space-y-3 p-5" disabled={saving}>
 				<legend class="section-label px-1">Public Sections</legend>
 				<p class="text-xs text-base-content/60">
 					Choose which live campaign summaries appear on your public page. Private DM notes, player
