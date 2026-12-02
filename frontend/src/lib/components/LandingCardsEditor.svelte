@@ -16,7 +16,12 @@
 	const SECTIONS: { id: LandingSection; label: string; hint: string }[] = [
 		{ id: 'people', label: 'People', hint: 'Portraits of key NPCs.' },
 		{ id: 'places', label: 'Places', hint: 'Towns and crests. Name a map location to pin it.' },
-		{ id: 'gallery', label: 'Gallery', hint: 'Wide scene art with a caption.' }
+		{ id: 'gallery', label: 'Gallery', hint: 'Wide scene art with a caption.' },
+		{
+			id: 'projects',
+			label: 'Build board',
+			hint: 'Town projects with a gold goal. Subtitle = who funded it, text = what it unlocks.'
+		}
 	];
 
 	type Draft = {
@@ -27,6 +32,8 @@
 		image_alt: string;
 		location_name: string;
 		sort_order: number;
+		goal_gp: number | null;
+		funded_gp: number | null;
 	};
 
 	let drafts: Record<number, Draft> = {};
@@ -46,7 +53,9 @@
 			body: '',
 			image_alt: '',
 			location_name: '',
-			sort_order: 0
+			sort_order: 0,
+			goal_gp: null,
+			funded_gp: null
 		};
 	}
 
@@ -58,7 +67,9 @@
 			body: c.body ?? '',
 			image_alt: c.image_alt ?? '',
 			location_name: c.location_name ?? '',
-			sort_order: c.sort_order
+			sort_order: c.sort_order,
+			goal_gp: c.goal_gp ?? null,
+			funded_gp: c.funded_gp ?? null
 		};
 	}
 
@@ -70,7 +81,9 @@
 			body: d.body.trim() || null,
 			image_alt: d.image_alt.trim() || null,
 			location_name: d.section === 'places' ? d.location_name.trim() || null : null,
-			sort_order: Number(d.sort_order) || 0
+			sort_order: Number(d.sort_order) || 0,
+			goal_gp: d.section === 'projects' ? Number(d.goal_gp) || null : null,
+			funded_gp: d.section === 'projects' ? Number(d.funded_gp) || 0 : null
 		};
 	}
 
@@ -181,7 +194,7 @@
 </script>
 
 <fieldset class="panel space-y-5 p-5">
-	<legend class="section-label px-1">People, Places &amp; Gallery</legend>
+	<legend class="section-label px-1">People, Places, Gallery &amp; Build Board</legend>
 	<p class="text-xs text-base-content/60">
 		Image cards shown on the public page. Each card saves on its own; images are scaled to 1024px
 		and keep transparency, so crests can be cut-out PNGs.
@@ -230,7 +243,9 @@
 									aria-label="Subtitle"
 									class="input-bordered input input-sm"
 									maxlength="160"
-									placeholder="Subtitle (role, motto…)"
+									placeholder={card.section === 'projects'
+										? 'Funded by (character names)'
+										: 'Subtitle (role, motto…)'}
 									bind:value={drafts[card.id].subtitle}
 								/>
 								<input
@@ -244,7 +259,9 @@
 								aria-label="Text"
 								rows="2"
 								maxlength="2000"
-								placeholder="A line or two for the card"
+								placeholder={card.section === 'projects'
+									? 'What it unlocks'
+									: 'A line or two for the card'}
 								class="textarea-bordered textarea w-full text-sm"
 								bind:value={drafts[card.id].body}
 							></textarea>
@@ -256,6 +273,26 @@
 									placeholder="Image alt text"
 									bind:value={drafts[card.id].image_alt}
 								/>
+								{#if card.section === 'projects'}
+									<div class="flex gap-2">
+										<input
+											aria-label="Gold funded"
+											type="number"
+											min="0"
+											class="input-bordered input input-sm w-full"
+											placeholder="Funded gp"
+											bind:value={drafts[card.id].funded_gp}
+										/>
+										<input
+											aria-label="Gold goal"
+											type="number"
+											min="1"
+											class="input-bordered input input-sm w-full"
+											placeholder="Goal gp"
+											bind:value={drafts[card.id].goal_gp}
+										/>
+									</div>
+								{/if}
 								{#if card.section === 'places'}
 									<input
 										aria-label="Map location"
@@ -332,6 +369,16 @@
 				placeholder="Title (e.g. Bramwell, Highspire)"
 				bind:value={newCard.title}
 			/>
+			{#if newCard.section === 'projects'}
+				<input
+					aria-label="New project gold goal"
+					type="number"
+					min="1"
+					class="input-bordered input input-sm w-28"
+					placeholder="Goal gp"
+					bind:value={newCard.goal_gp}
+				/>
+			{/if}
 			{#if newCard.section === 'places'}
 				<input
 					aria-label="New card map location"

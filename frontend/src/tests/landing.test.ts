@@ -237,6 +237,50 @@ describe('CampaignLanding cards and map', () => {
 	});
 });
 
+describe('CampaignLanding build board', () => {
+	test('shows funding projects with progress and lists built ones', () => {
+		render(CampaignLanding, {
+			landing: {
+				...sampleLanding,
+				cards: [
+					{
+						id: 1,
+						section: 'projects',
+						title: 'Barracks',
+						subtitle: 'Funded by Wren, Brannoc',
+						body: 'Defenders for the ring.',
+						goal_gp: 500,
+						funded_gp: 340
+					},
+					{
+						id: 2,
+						section: 'projects',
+						title: 'Smithy',
+						subtitle: 'Wren',
+						goal_gp: 250,
+						funded_gp: 250
+					}
+				]
+			}
+		});
+
+		expect(
+			screen.getByRole('heading', { name: `${sampleLanding.title} is building` })
+		).toBeInTheDocument();
+		const bar = screen.getByRole('progressbar', { name: 'Barracks: 340 of 500 gold' });
+		expect(bar).toHaveAttribute('value', '340');
+		expect(screen.getByText('340 / 500 gp')).toBeInTheDocument();
+		expect(screen.getByText('Funded by Wren, Brannoc')).toBeInTheDocument();
+		expect(screen.queryByRole('progressbar', { name: /Smithy/ })).not.toBeInTheDocument();
+		expect(screen.getByText(/Smithy \(Wren\)/)).toBeInTheDocument();
+	});
+
+	test('hides the board when there are no projects', () => {
+		render(CampaignLanding, { landing: sampleLanding });
+		expect(screen.queryByRole('heading', { name: /is building/ })).not.toBeInTheDocument();
+	});
+});
+
 describe('Root and /c/[slug] routes', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();

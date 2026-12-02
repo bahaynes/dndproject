@@ -2,7 +2,7 @@ from datetime import datetime
 import re
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _RESERVED_SLUGS = {
@@ -226,7 +226,7 @@ class PublicLandingPage(BaseModel):
     updated_at: datetime
 
 
-LandingSection = Literal["people", "places", "gallery"]
+LandingSection = Literal["people", "places", "gallery", "projects"]
 
 
 class LandingCardIn(BaseModel):
@@ -239,6 +239,15 @@ class LandingCardIn(BaseModel):
     image_alt: Optional[str] = None
     location_name: Optional[str] = None
     sort_order: int = 0
+    # Projects only (the public build board).
+    goal_gp: Optional[int] = Field(default=None, ge=1, le=10_000_000)
+    funded_gp: Optional[int] = Field(default=None, ge=0, le=10_000_000)
+
+    @model_validator(mode="after")
+    def _project_needs_goal(self):
+        if self.section == "projects" and not self.goal_gp:
+            raise ValueError("A project needs a gold goal.")
+        return self
 
     @field_validator("title", mode="before")
     @classmethod
@@ -300,6 +309,8 @@ class LandingCardAdminOut(BaseModel):
     image_alt: Optional[str] = None
     location_name: Optional[str] = None
     sort_order: int = 0
+    goal_gp: Optional[int] = None
+    funded_gp: Optional[int] = None
     updated_at: Optional[datetime] = None
 
 
@@ -321,6 +332,8 @@ class PublicLandingCard(BaseModel):
     body: Optional[str] = None
     image_url: Optional[str] = None
     image_alt: Optional[str] = None
+    goal_gp: Optional[int] = None
+    funded_gp: Optional[int] = None
 
 
 class PublicMapPin(BaseModel):

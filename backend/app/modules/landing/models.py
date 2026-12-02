@@ -62,13 +62,13 @@ class CampaignLandingPage(Base):
 
 
 class CampaignLandingCard(Base):
-    """An image card on a campaign landing page: a person, a place (optionally pinned on the map) or a gallery shot."""
+    """A landing page card: a person, a place (optionally pinned on the map), a gallery shot or a town build project."""
 
     __tablename__ = "campaign_landing_cards"
 
     id = Column(Integer, primary_key=True, index=True)
     campaign_id = Column(Integer, ForeignKey("campaigns.id"), nullable=False, index=True)
-    section = Column(String(16), nullable=False)  # "people" | "places" | "gallery"
+    section = Column(String(16), nullable=False)  # "people" | "places" | "gallery" | "projects"
     title = Column(String(120), nullable=False)
     subtitle = Column(String(160), nullable=True)
     body = Column(Text, nullable=True)
@@ -76,4 +76,7 @@ class CampaignLandingCard(Base):
     image_alt = Column(String(200), nullable=True)
     location_name = Column(String(120), nullable=True)  # matches Hex.linked_location_name for a map pin
     sort_order = Column(Integer, nullable=False, default=0, server_default="0")
+    # Projects only: the build board's gold goal and how much is in. Built once funded >= goal.
+    goal_gp = Column(Integer, nullable=True)
+    funded_gp = Column(Integer, nullable=True)
     updated_at = Column(DateTime, nullable=False, default=_utc_now_naive)

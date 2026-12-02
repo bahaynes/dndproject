@@ -646,6 +646,34 @@ class TestLandingCardsAndMap:
         assert client.get("/api/landing/by-slug/frontier/map-image").status_code == 404
 
 
+    def test_build_board_projects(self, client, campaign, admin_auth_headers):
+        self._publish(client, admin_auth_headers)
+        post = lambda body: client.post("/api/landing/current/cards", json=body, headers=admin_auth_headers)
+
+        # A project needs a positive gold goal; funded can't go negative.
+        assert post({"section": "projects", "title": "Barracks"}).status_code == 422
+        assert post({"section": "projects", "title": "Barracks", "goal_gp": 0}).status_code == 422
+        assert post({"section": "projects", "title": "Barracks", "goal_gp": 500, "funded_gp": -1}).status_code == 422
+
+        res = post({"section": "projects", "title": "Barracks", "subtitle": "Funded by Wren", "goal_gp": 500, "funded_gp": 340})
+        assert res.status_code == 200, res.text
+        project = next(c for c in res.json()["cards"] if c["title"] == "Barracks")
+        assert (project["goal_gp"], project["funded_gp"]) == (500, 340)
+
+        # Gold fields are dropped outside the projects section; funded defaults to 0.
+        res = post({"section": "people", "title": "Bramwell", "goal_gp": 500, "funded_gp": 10})
+        person = next(c for c in res.json()["cards"] if c["title"] == "Bramwell")
+        assert (person["goal_gp"], person["funded_gp"]) == (None, None)
+        res = post({"section": "projects", "title": "Smithy", "goal_gp": 250})
+        assert next(c for c in res.json()["cards"] if c["title"] == "Smithy")["funded_gp"] == 0
+
+        public = client.get("/api/landing/by-slug/frontier").json()
+        barracks = next(c for c in public["cards"] if c["title"] == "Barracks")
+        assert (barracks["section"], barracks["goal_gp"], barracks["funded_gp"], barracks["subtitle"]) == (
+            "projects", 500, 340, "Funded by Wren"
+        )
+
+
 class TestMyCampaignLanding:
     def test_members_find_their_published_page(self, client, campaign, admin_auth_headers, player_auth_headers):
         assert client.get("/api/landing/mine").status_code == 401

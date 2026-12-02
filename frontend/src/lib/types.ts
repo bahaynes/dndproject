@@ -251,7 +251,7 @@ export interface PublicLandingPage {
 	updated_at: string;
 }
 
-export type LandingSection = 'people' | 'places' | 'gallery';
+export type LandingSection = 'people' | 'places' | 'gallery' | 'projects';
 export type LandingMapLayer = 'topo' | 'satellite';
 
 export interface PublicLandingCard {
@@ -262,6 +262,8 @@ export interface PublicLandingCard {
 	body?: string | null;
 	image_url?: string | null;
 	image_alt?: string | null;
+	goal_gp?: number | null;
+	funded_gp?: number | null;
 }
 
 export interface PublicMapPin {
@@ -291,6 +293,8 @@ export interface LandingCardAdmin {
 	image_alt?: string | null;
 	location_name?: string | null;
 	sort_order: number;
+	goal_gp?: number | null;
+	funded_gp?: number | null;
 	updated_at?: string | null;
 }
 

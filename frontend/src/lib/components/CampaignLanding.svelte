@@ -30,6 +30,9 @@
 	$: people = cards.filter((c) => c.section === 'people');
 	$: places = cards.filter((c) => c.section === 'places');
 	$: gallery = cards.filter((c) => c.section === 'gallery');
+	$: projects = cards.filter((c) => c.section === 'projects' && c.goal_gp);
+	$: funding = projects.filter((p) => (p.funded_gp ?? 0) < (p.goal_gp ?? 0));
+	$: built = projects.filter((p) => (p.funded_gp ?? 0) >= (p.goal_gp ?? 0));
 
 	function cardImage(card: PublicLandingCard): string | null {
 		return resolveApiUrl(card.image_url, card.id);
@@ -148,6 +151,52 @@
 	</section>
 
 	<div class="page-container space-y-12">
+		<!-- Build board: town projects players fund with their gold -->
+		{#if projects.length > 0}
+			<section aria-labelledby="build-board-heading">
+				<h2
+					id="build-board-heading"
+					class="mb-4 text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
+				>
+					{landing.title} is building
+				</h2>
+				{#if funding.length > 0}
+					<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+						{#each funding as project (project.id)}
+							<article class="panel p-5">
+								<div class="flex items-baseline justify-between gap-3">
+									<h3 class="text-lg font-semibold text-base-content">{project.title}</h3>
+									<p class="stat-num shrink-0 text-sm text-primary">
+										{project.funded_gp ?? 0} / {project.goal_gp} gp
+									</p>
+								</div>
+								<progress
+									class="progress mt-2 w-full progress-primary"
+									value={project.funded_gp ?? 0}
+									max={project.goal_gp}
+									aria-label="{project.title}: {project.funded_gp ?? 0} of {project.goal_gp} gold"
+								></progress>
+								{#if project.body}
+									<p class="mt-2 text-sm leading-relaxed text-base-content/80">{project.body}</p>
+								{/if}
+								{#if project.subtitle}
+									<p class="mt-2 text-xs text-base-content/60">{project.subtitle}</p>
+								{/if}
+							</article>
+						{/each}
+					</div>
+				{/if}
+				{#if built.length > 0}
+					<p class="mt-4 text-sm text-base-content/70">
+						<span class="font-semibold text-base-content">Built:</span>
+						{#each built as project, i (project.id)}{i ? ' · ' : ''}{project.title}{project.subtitle
+								? ` (${project.subtitle})`
+								: ''}{/each}
+					</p>
+				{/if}
+			</section>
+		{/if}
+
 		<!-- Places & Map -->
 		{#if landing.map || places.length > 0}
 			<section aria-labelledby="places-heading">

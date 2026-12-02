@@ -603,6 +603,8 @@ def _card_admin_out(card: models.CampaignLandingCard) -> schemas.LandingCardAdmi
         image_alt=card.image_alt,
         location_name=card.location_name,
         sort_order=card.sort_order or 0,
+        goal_gp=card.goal_gp,
+        funded_gp=card.funded_gp,
         updated_at=card.updated_at,
     )
 
@@ -626,6 +628,8 @@ def _public_card(
         body=card.body,
         image_url=_public_card_image_url(row, card),
         image_alt=card.image_alt,
+        goal_gp=card.goal_gp,
+        funded_gp=card.funded_gp,
     )
 
 
@@ -637,6 +641,9 @@ def _apply_card(card: models.CampaignLandingCard, payload: schemas.LandingCardIn
     card.image_alt = payload.image_alt
     card.location_name = payload.location_name if payload.section == "places" else None
     card.sort_order = payload.sort_order
+    is_project = payload.section == "projects"
+    card.goal_gp = payload.goal_gp if is_project else None
+    card.funded_gp = (payload.funded_gp or 0) if is_project else None
     card.updated_at = _utc_now_naive()
 
 
