@@ -76,7 +76,7 @@ def test_busy_server_is_retried_once_after_a_pause(overpass):
     [
         ([httpx.Response(502), httpx.Response(502)], 2),
         ([httpx.Response(406)], 1),  # may be a block: do not ask again
-        ([httpx.ConnectTimeout("slow")], 1),
+        ([httpx.ConnectTimeout("slow"), httpx.ConnectTimeout("slow")], 2),
         ([httpx.Response(200, text="<html>")], 1),
         ([httpx.Response(200, json={"elements": [], "remark": "runtime error: Query timed out"})], 1),
     ],
@@ -114,3 +114,11 @@ def test_responses_are_cached_but_failures_are_not(overpass, tmp_path):
     masks, warnings = fetch(cache)
     assert masks["wood"].any() and warnings == []
     assert len(overpass["requests"]) == 2
+
+
+def test_unreachable_instance_falls_back_to_the_next(overpass):
+    overpass["responses"] = [httpx.ConnectTimeout("down"), ok([WOOD])]
+    masks, warnings = fetch()
+    assert masks["wood"].any() and warnings == []
+    hosts = [r.url.host for r in overpass["requests"]]
+    assert hosts == ["overpass-api.de", "maps.mail.ru"]
