@@ -148,6 +148,49 @@
 	</section>
 
 	<div class="page-container space-y-12">
+		<!-- Places & Map -->
+		{#if landing.map || places.length > 0}
+			<section aria-labelledby="places-heading">
+				<h2
+					id="places-heading"
+					class="mb-4 text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
+				>
+					The Lay of the Land
+				</h2>
+				{#if landing.map}
+					<div class="mb-6">
+						<LandingMap map={landing.map} resolveUrl={resolveApiUrl} />
+					</div>
+				{/if}
+				{#if places.length > 0}
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						{#each places as place (place.id)}
+							{@const src = cardImage(place)}
+							<article class="panel flex gap-4 p-4">
+								{#if src}
+									<img
+										{src}
+										alt={place.image_alt ?? ''}
+										loading="lazy"
+										class="h-20 w-20 shrink-0 object-contain"
+									/>
+								{/if}
+								<div class="min-w-0">
+									<h3 class="font-semibold text-base-content">{place.title}</h3>
+									{#if place.subtitle}
+										<p class="text-xs text-primary">{place.subtitle}</p>
+									{/if}
+									{#if place.body}
+										<p class="mt-1 text-sm leading-relaxed text-base-content/75">{place.body}</p>
+									{/if}
+								</div>
+							</article>
+						{/each}
+					</div>
+				{/if}
+			</section>
+		{/if}
+
 		<!-- Gallery: alternating image/text bands -->
 		{#if gallery.length > 0}
 			<section aria-labelledby="gallery-heading" class="space-y-8">
@@ -257,49 +300,6 @@
 						</article>
 					{/each}
 				</div>
-			</section>
-		{/if}
-
-		<!-- Places & Map -->
-		{#if landing.map || places.length > 0}
-			<section aria-labelledby="places-heading">
-				<h2
-					id="places-heading"
-					class="mb-4 text-2xl font-[var(--font-cinzel)] font-semibold text-base-content"
-				>
-					The Lay of the Land
-				</h2>
-				{#if landing.map}
-					<div class="mb-6">
-						<LandingMap map={landing.map} resolveUrl={resolveApiUrl} />
-					</div>
-				{/if}
-				{#if places.length > 0}
-					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						{#each places as place (place.id)}
-							{@const src = cardImage(place)}
-							<article class="panel flex gap-4 p-4">
-								{#if src}
-									<img
-										{src}
-										alt={place.image_alt ?? ''}
-										loading="lazy"
-										class="h-20 w-20 shrink-0 object-contain"
-									/>
-								{/if}
-								<div class="min-w-0">
-									<h3 class="font-semibold text-base-content">{place.title}</h3>
-									{#if place.subtitle}
-										<p class="text-xs text-primary">{place.subtitle}</p>
-									{/if}
-									{#if place.body}
-										<p class="mt-1 text-sm leading-relaxed text-base-content/75">{place.body}</p>
-									{/if}
-								</div>
-							</article>
-						{/each}
-					</div>
-				{/if}
 			</section>
 		{/if}
 
