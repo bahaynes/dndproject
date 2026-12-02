@@ -1,4 +1,3 @@
-import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from sqlalchemy.orm import Session
 from typing import List, Set
@@ -18,18 +17,6 @@ from ..auth import models as auth_models
 router = APIRouter()
 settings = get_settings()
 logger = logging.getLogger(__name__)
-
-@router.get("/bot-invite-url", tags=["Campaigns"])
-async def get_bot_invite_url():
-    """
-    Returns the Discord bot invite URL constructed from DISCORD_CLIENT_ID.
-    """
-    client_id = getattr(settings, "DISCORD_CLIENT_ID", "")
-    if not isinstance(client_id, str) or not client_id.strip():
-        raise HTTPException(status_code=503, detail="Discord client ID is not configured.")
-    return {
-        "url": f"https://discord.com/oauth2/authorize?client_id={client_id.strip()}&scope=bot&permissions=0"
-    }
 
 @router.get("/mine", response_model=List[schemas.Campaign], tags=["Campaigns"])
 async def get_my_campaigns(
@@ -119,23 +106,6 @@ def _get_admin_role_names() -> Set[str]:
     return discord_roles.parse_admin_role_names(getattr(settings, "ADMIN_DISCORD_ROLE_NAMES", "GM,DM"))
 
 
-async def _user_has_admin_discord_role(
-    client: httpx.AsyncClient,
-    guild_id: str,
-    discord_id: str,
-    bot_token: str,
-    admin_role_names: Set[str],
-) -> bool:
-    member_res = await client.get(
-        f"https://discord.com/api/guilds/{guild_id}/members/{discord_id}",
-        headers={"Authorization": f"Bot {bot_token}"},
-    )
-    if member_res.status_code != 200:
-        return False
-    member_roles = member_res.json().get("roles", [])
-    return await discord_roles.roles_contain_admin_name(client, guild_id, member_roles, bot_token, admin_role_names)
-
-
 @router.post("/join", tags=["Campaigns"])
 async def join_campaign(
     join_data: schemas.CampaignJoin,
@@ -153,7 +123,7 @@ async def join_campaign(
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
-    # Check Discord Membership and Roles (bot token, since the bot is in the guild)
+    # Check Discord membership and roles with the user's own token: the server doesn't need the bot.
     async with httpx.AsyncClient() as client:
         try:
             app_role = await discord_roles.resolve_campaign_role(
@@ -162,15 +132,18 @@ async def join_campaign(
                 discord_id,
                 settings.DISCORD_BOT_TOKEN,
                 _get_admin_role_names(),
+                user_token=join_data.discord_access_token,
+                site_admin_ids=discord_roles.parse_discord_ids(settings.ADMIN_DISCORD_IDS),
             )
         except discord_roles.GuildMemberNotFound:
             raise HTTPException(status_code=403, detail="You are not a member of this Discord server.")
         except discord_roles.GuildLookupFailed:
-            raise HTTPException(status_code=400, detail="Failed to verify guild membership.")
+            raise HTTPException(
+                status_code=400,
+                detail="Failed to verify guild membership. Log out and log in again, then retry.",
+            )
 
-    # If no specific roles set, maybe allow anyone?
-    # The requirement said: "if it matches an established dm server we check their roles if they are a player or a dm."
-    # Implies we ONLY allow if they match.
+    # No player role configured means any member of the server may join as a player.
     if not app_role:
          raise HTTPException(status_code=403, detail="You do not have the required Player or DM role in this server.")
 
@@ -258,58 +231,30 @@ async def get_admin_discord_guilds(
     current_user_payload: dict = Depends(get_current_user_global)
 ):
     """
-    Lists guilds where the user has 'Manage Guild' (0x20), 'Administrator' (0x8),
-    or a configured GM/DM role (checked via DISCORD_BOT_TOKEN).
-    Used for the Setup page.
+    Lists every Discord server the site admin (ADMIN_DISCORD_IDS) is in, for the Setup page.
+    No Discord permission or bot is required: being a site admin is the gate. Servers where
+    the user has Manage Guild (0x20) or Administrator (0x8) come first.
     """
     discord_id = current_user_payload.get("sub")
-    allowed_admins = [admin_id.strip() for admin_id in settings.ADMIN_DISCORD_IDS.split(",") if admin_id.strip()]
+    allowed_admins = discord_roles.parse_discord_ids(settings.ADMIN_DISCORD_IDS)
     if discord_id not in allowed_admins:
         logger.warning(f"Unauthorized admin guilds view attempt by discord_id: {discord_id}")
         raise HTTPException(status_code=403, detail="You are not authorized to view admin guilds.")
 
-    bot_token = getattr(settings, "DISCORD_BOT_TOKEN", "")
-    has_bot_token = isinstance(bot_token, str) and bool(bot_token.strip())
-    admin_role_names = _get_admin_role_names()
-
     async with httpx.AsyncClient() as client:
-        # Use httpx to make Discord API calls
         response = await client.get(
             "https://discord.com/api/users/@me/guilds",
             headers={"Authorization": f"Bearer {discord_token}"}
         )
+    if response.status_code != 200:
+        raise HTTPException(status_code=400, detail="Failed to fetch guilds.")
 
-        if response.status_code != 200:
-            raise HTTPException(status_code=400, detail="Failed to fetch guilds.")
+    def _manages(g: dict) -> bool:
+        perms = int(g.get("permissions", "0"))
+        return bool(perms & 0x20 or perms & 0x8)
 
-        guilds = response.json()
-
-        # Filter for Manage Guild (0x20) or Administrator (0x8) permission
-        admin_guilds = []
-        remaining_guilds = []
-        for g in guilds:
-            perms = int(g.get("permissions", "0"))
-            if (perms & 0x20) == 0x20 or (perms & 0x8) == 0x8:
-                admin_guilds.append(g)
-            else:
-                remaining_guilds.append(g)
-
-        # Also include guilds where the user holds a GM/DM role (when the bot is in the guild)
-        if remaining_guilds and has_bot_token and admin_role_names:
-            sem = asyncio.Semaphore(10)
-
-            async def _check_guild(g: dict) -> bool:
-                async with sem:
-                    return await _user_has_admin_discord_role(
-                        client, g["id"], discord_id, bot_token, admin_role_names
-                    )
-
-            matches = await asyncio.gather(*[_check_guild(g) for g in remaining_guilds])
-            for g, is_match in zip(remaining_guilds, matches):
-                if is_match:
-                    admin_guilds.append(g)
-
-    return admin_guilds
+    guilds = response.json()
+    return sorted(guilds, key=lambda g: not _manages(g))
 
 
 @router.get("/current/discord-roles", response_model=schemas.CampaignDiscordRolesResponse, tags=["Admin"])
@@ -332,7 +277,7 @@ async def get_current_campaign_discord_roles(
             dm_role_id=campaign.dm_role_id,
             player_role_id=campaign.player_role_id,
             bot_connected=False,
-            warning="DISCORD_BOT_TOKEN is not configured; enter role IDs manually or configure the bot token.",
+            warning="No bot in this server, so role names can't be listed. Paste role IDs instead.",
         )
 
     async with httpx.AsyncClient() as client:
@@ -347,7 +292,7 @@ async def get_current_campaign_discord_roles(
             dm_role_id=campaign.dm_role_id,
             player_role_id=campaign.player_role_id,
             bot_connected=False,
-            warning="Could not fetch roles from Discord. Make sure the bot has been invited to this server.",
+            warning="The bot isn't in this server, so role names can't be listed. Paste role IDs instead.",
         )
 
     raw_roles = roles_res.json()

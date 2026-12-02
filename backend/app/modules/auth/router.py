@@ -109,7 +109,8 @@ async def login_via_discord(
                 target = f"{target}?{urlencode({'return_to': safe_return_to})}"
             return RedirectResponse(url=target)
 
-    scope = "identify guilds"
+    # guilds.members.read lets /campaigns/join read the user's own roles without a bot in the server.
+    scope = "identify guilds guilds.members.read"
     nonce = secrets.token_urlsafe(32)
 
     my_callback_url = f"{settings.FRONTEND_URL.rstrip('/')}/api/auth/discord/callback"

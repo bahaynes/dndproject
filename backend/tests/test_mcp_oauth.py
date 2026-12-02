@@ -504,6 +504,24 @@ class TestCodeFlow:
         assert r.status_code == 302
         assert _query(r.headers["location"])["error"] == "access_denied"
 
+    def test_site_admin_needs_no_bot_in_production(self, db_session, gm, campaign):
+        """A site admin (ADMIN_DISCORD_IDS) with a GM row connects even where the bot can't be invited."""
+        import asyncio
+        from app.modules.campaigns import discord_roles
+        from app.modules.oauth.router import eligible_campaigns
+
+        settings = get_settings()
+        check = AsyncMock(return_value="player")
+        with patch.object(settings, "DISCORD_BOT_TOKEN", ""), patch.object(
+            settings, "APP_ENV", "production"
+        ), patch.object(settings, "ADMIN_DISCORD_IDS", "gm_discord_1"), patch.object(
+            discord_roles, "resolve_campaign_role", check
+        ):
+            assert [c.id for c in asyncio.run(eligible_campaigns(db_session, "gm_discord_1"))] == [campaign.id]
+            with patch.object(settings, "ADMIN_DISCORD_IDS", "someone_else"):
+                assert asyncio.run(eligible_campaigns(db_session, "gm_discord_1")) == []
+        check.assert_not_awaited()
+
     def test_discord_callback_needs_the_browser_that_started(self, client, cimd_document, gm, campaign):
         state = _start_discord(client)
         client.cookies.clear()
