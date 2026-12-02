@@ -17,6 +17,10 @@ class MapLayerStorage(Protocol):
         """Retrieve raw bytes for ``key``, or None if missing."""
         ...
 
+    def delete_bytes(self, key: str) -> None:
+        """Delete stored bytes for ``key`` if present."""
+        ...
+
 
 class LocalMapLayerStorage:
     """Stores map layer images on the local filesystem."""
@@ -42,6 +46,10 @@ class LocalMapLayerStorage:
         if not target.is_file():
             return None
         return target.read_bytes()
+
+    def delete_bytes(self, key: str) -> None:
+        target = self._resolve_key(key)
+        target.unlink(missing_ok=True)
 
 
 class GCSMapLayerStorage:
@@ -69,6 +77,11 @@ class GCSMapLayerStorage:
         if not blob.exists():
             return None
         return blob.download_as_bytes()
+
+    def delete_bytes(self, key: str) -> None:
+        blob = self.bucket.blob(key)
+        if blob.exists():
+            blob.delete()
 
 
 def get_layer_storage() -> MapLayerStorage:

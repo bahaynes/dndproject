@@ -97,6 +97,7 @@
 					href={$auth.isAuthenticated ? '/dashboard' : '/'}
 					class="flex items-center gap-2 whitespace-nowrap font-[var(--font-cinzel)] text-base font-semibold tracking-wider text-primary sm:text-lg"
 				>
+					<img src="/brand/favicon.svg" alt="" class="h-7 w-7" />
 					West Marches
 				</a>
 			</div>
@@ -231,4 +232,10 @@
 	<main class="flex-grow">
 		<slot />
 	</main>
+
+	<footer class="border-t border-base-content/10 py-4 text-center text-xs text-base-content/55">
+		<a href="/privacy" class="hover:text-base-content hover:underline">Privacy Policy</a>
+		<span class="mx-2" aria-hidden="true">·</span>
+		<a href="/terms" class="hover:text-base-content hover:underline">Terms of Service</a>
+	</footer>
 </div>
