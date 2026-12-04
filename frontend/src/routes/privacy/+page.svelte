@@ -16,8 +16,8 @@
 		<p>
 			West Marches is a hobby tool for running Discord-based D&amp;D campaigns. This page says what
 			data the site collects, where it is kept, who can see it, and how to have it removed. It
-			covers what <em>we</em> do with your data, not what other campaign members do with things they
-			can see.
+			covers what <em>we</em> do with your data, not what other campaign members do with things they can
+			see.
 		</p>
 
 		<section class="space-y-2">
@@ -39,9 +39,9 @@
 					anything you or other members write on the campaign board, maps or ledger.
 				</li>
 				<li>
-					<strong>Request logs:</strong> our hosting provider records standard request logs (such as
-					IP address, time and page requested). Our application logs also record your Discord ID and
-					username when you log in. These are used for troubleshooting.
+					<strong>Request logs:</strong> our hosting provider records standard request logs (such as IP
+					address, time and page requested). Our application logs also record your Discord ID and username
+					when you log in. These are used for troubleshooting.
 				</li>
 			</ul>
 			<p>We do not use analytics, advertising trackers or tracking cookies.</p>

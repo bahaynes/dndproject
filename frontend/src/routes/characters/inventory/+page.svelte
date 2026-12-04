@@ -45,7 +45,7 @@
 <div class="container mx-auto max-w-4xl p-4">
 	<div class="mb-8 flex flex-col items-center justify-between gap-4 sm:flex-row">
 		<div>
-			<h1 class="text-primary text-4xl font-[var(--font-cinzel)] font-bold tracking-tight">
+			<h1 class="text-4xl font-[var(--font-cinzel)] font-bold tracking-tight text-primary">
 				Inventory
 			</h1>
 			{#if character}
@@ -61,7 +61,7 @@
 	{#if loading}
 		<LoadingSpinner size="lg" />
 	{:else if error}
-		<div class="alert alert-error mb-6 shadow-lg">
+		<div class="mb-6 alert alert-error shadow-lg">
 			<div>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
@@ -82,29 +82,29 @@
 	{:else if character}
 		{#if character.inventory.length === 0}
 			<div
-				class="bg-base-200 border-base-content/20 rounded-2xl border-2 border-dashed p-12 text-center"
+				class="rounded-2xl border-2 border-dashed border-base-content/20 bg-base-200 p-12 text-center"
 			>
 				<span class="mb-4 block text-6xl">🎒</span>
 				<h2 class="mb-2 text-2xl font-bold">Backpack is Empty</h2>
 				<p class="mb-6 opacity-70">
 					You haven't acquired any items yet. Venture out on missions or visit the local store!
 				</p>
-				<a href="/store" class="btn btn-primary px-8">Browse the Store</a>
+				<a href="/store" class="btn px-8 btn-primary">Browse the Store</a>
 			</div>
 		{:else}
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 				{#each character.inventory as invItem}
 					<div
-						class="card bg-base-100 border-base-content/10 hover:border-primary/30 group border shadow-md transition-all"
+						class="group card border border-base-content/10 bg-base-100 shadow-md transition-all hover:border-primary/30"
 					>
 						<div class="card-body">
 							<div class="flex items-start justify-between">
 								<div>
 									<h3 class="card-title text-xl font-bold">{invItem.item.name}</h3>
-									<div class="badge badge-primary badge-sm mt-1">Qty: {invItem.quantity}</div>
+									<div class="mt-1 badge badge-sm badge-primary">Qty: {invItem.quantity}</div>
 								</div>
 								<button
-									class="btn btn-circle btn-xs btn-ghost text-error opacity-0 transition-opacity group-hover:opacity-100"
+									class="btn btn-circle btn-ghost text-error opacity-0 transition-opacity btn-xs group-hover:opacity-100"
 									title="Remove Item"
 									on:click={() => removeItem(invItem)}
 								>

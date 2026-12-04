@@ -10,7 +10,13 @@
 
 	let sessions: GameSessionWithPlayers[] = [];
 	let missions: Mission[] = [];
-	let discoveredHexes: { id: number; q: number; r: number; terrain: string; linked_location_name?: string }[] = [];
+	let discoveredHexes: {
+		id: number;
+		q: number;
+		r: number;
+		terrain: string;
+		linked_location_name?: string;
+	}[] = [];
 	let loading = true;
 	let error = '';
 	let success = '';
@@ -56,7 +62,9 @@
 			]);
 			sessions = sRes ?? [];
 			missions = (mRes ?? []).filter((m: Mission) => !m.is_retired);
-			discoveredHexes = (mapRes ?? []).flatMap((m: any) => (m.hexes ?? []).filter((h: any) => h.is_discovered));
+			discoveredHexes = (mapRes ?? []).flatMap((m: any) =>
+				(m.hexes ?? []).filter((h: any) => h.is_discovered)
+			);
 		} catch (e) {
 			error = 'Failed to load sessions.';
 		} finally {
@@ -191,18 +199,16 @@
 </PageHeader>
 
 {#if error}
-	<div class="alert alert-error mb-4 text-sm">{error}</div>
+	<div class="mb-4 alert text-sm alert-error">{error}</div>
 {/if}
 {#if success}
-	<div class="alert alert-success mb-4 text-sm">{success}</div>
+	<div class="mb-4 alert text-sm alert-success">{success}</div>
 {/if}
 
 {#if loading}
 	<LoadingSpinner size="lg" />
 {:else if sessions.length === 0}
-	<div class="panel p-12 text-center text-sm text-base-content/60">
-		No sessions scheduled yet.
-	</div>
+	<div class="panel p-12 text-center text-sm text-base-content/60">No sessions scheduled yet.</div>
 {:else}
 	<div class="space-y-4">
 		{#each sessions as session}
@@ -214,15 +220,15 @@
 						<span class="section-label">
 							{new Date(session.session_date).toLocaleDateString('en-US', { month: 'short' })}
 						</span>
-						<span class="text-2xl font-semibold text-primary stat-num">
+						<span class="stat-num text-2xl font-semibold text-primary">
 							{new Date(session.session_date).getDate()}
 						</span>
-						<span class="text-xs text-base-content/55 stat-num">
+						<span class="stat-num text-xs text-base-content/55">
 							{new Date(session.session_date).getFullYear()}
 						</span>
 					</div>
 
-					<div class="flex-1 p-5 space-y-4">
+					<div class="flex-1 space-y-4 p-5">
 						<div class="flex items-start justify-between gap-2">
 							<div>
 								<h2 class="text-base font-semibold text-base-content">{session.name}</h2>
@@ -231,7 +237,7 @@
 								{/if}
 							</div>
 							<span
-								class="badge badge-sm shrink-0 {session.status === 'Completed'
+								class="badge shrink-0 badge-sm {session.status === 'Completed'
 									? 'badge-success'
 									: session.status === 'Cancelled'
 										? 'badge-error'
@@ -246,10 +252,12 @@
 						{#if session.status === 'Confirmed' && session.confirmed_mission}
 							<div class="rounded-md border border-success/25 bg-success/5 p-3">
 								<p class="section-label text-success">Confirmed Quest</p>
-								<p class="text-sm font-semibold text-base-content">{session.confirmed_mission.name}</p>
+								<p class="text-sm font-semibold text-base-content">
+									{session.confirmed_mission.name}
+								</p>
 								<div class="mt-2 flex flex-wrap gap-1.5">
 									{#each session.players as p}
-										<span class="badge badge-ghost badge-sm gap-1.5">
+										<span class="badge gap-1.5 badge-ghost badge-sm">
 											{p.name}
 											<button
 												class="text-error hover:underline"
@@ -274,11 +282,11 @@
 															? `Explore Hex (${proposal.hex.q}, ${proposal.hex.r})`
 															: 'Destination')}
 												</p>
-												<span class="text-xs text-base-content/60 stat-num">
+												<span class="stat-num text-xs text-base-content/60">
 													{proposal.backers.length} votes
 												</span>
 											</div>
-											<span class="badge badge-xs badge-outline">{proposal.status}</span>
+											<span class="badge badge-outline badge-xs">{proposal.status}</span>
 										</div>
 										<div class="mt-2.5 flex gap-2">
 											<button
@@ -305,7 +313,7 @@
 									Complete &amp; Award Rewards
 								</button>
 								<button
-									class="btn btn-ghost btn-xs text-error"
+									class="btn btn-ghost text-error btn-xs"
 									on:click={() => cancelSession(session.id)}
 								>
 									Cancel Slot
@@ -320,45 +328,73 @@
 {/if}
 
 <!-- Schedule Slot Modal -->
-<Modal show={showCreateSession} title="Schedule Session Slot" onClose={() => (showCreateSession = false)}>
+<Modal
+	show={showCreateSession}
+	title="Schedule Session Slot"
+	onClose={() => (showCreateSession = false)}
+>
 	<div class="space-y-4">
 		<div>
-			<label for="s-name" class="mb-1 block text-xs font-medium text-base-content/75">Session Title</label>
+			<label for="s-name" class="mb-1 block text-xs font-medium text-base-content/75"
+				>Session Title</label
+			>
 			<input
 				id="s-name"
 				type="text"
 				bind:value={sName}
-				class="input input-bordered input-sm w-full"
+				class="input-bordered input w-full input-sm"
 				placeholder="e.g. Friday Night Expedition"
 			/>
 		</div>
 		<div class="grid grid-cols-2 gap-3">
 			<div>
-				<label for="s-min" class="mb-1 block text-xs font-medium text-base-content/75">Min Players</label>
-				<input id="s-min" type="number" bind:value={sMinPlayers} class="input input-bordered input-sm w-full stat-num" />
+				<label for="s-min" class="mb-1 block text-xs font-medium text-base-content/75"
+					>Min Players</label
+				>
+				<input
+					id="s-min"
+					type="number"
+					bind:value={sMinPlayers}
+					class="input-bordered stat-num input w-full input-sm"
+				/>
 			</div>
 			<div>
-				<label for="s-max" class="mb-1 block text-xs font-medium text-base-content/75">Max Players</label>
-				<input id="s-max" type="number" bind:value={sMaxPlayers} class="input input-bordered input-sm w-full stat-num" />
+				<label for="s-max" class="mb-1 block text-xs font-medium text-base-content/75"
+					>Max Players</label
+				>
+				<input
+					id="s-max"
+					type="number"
+					bind:value={sMaxPlayers}
+					class="input-bordered stat-num input w-full input-sm"
+				/>
 			</div>
 		</div>
 		<div>
-			<label for="s-date" class="mb-1 block text-xs font-medium text-base-content/75">Date &amp; Time</label>
-			<input id="s-date" type="datetime-local" bind:value={sDate} class="input input-bordered input-sm w-full" />
+			<label for="s-date" class="mb-1 block text-xs font-medium text-base-content/75"
+				>Date &amp; Time</label
+			>
+			<input
+				id="s-date"
+				type="datetime-local"
+				bind:value={sDate}
+				class="input-bordered input w-full input-sm"
+			/>
 		</div>
 		<div>
 			<label for="s-desc" class="mb-1 block text-xs font-medium text-base-content/75">Notes</label>
 			<textarea
 				id="s-desc"
 				bind:value={sDesc}
-				class="textarea textarea-bordered w-full text-sm"
+				class="textarea-bordered textarea w-full text-sm"
 				rows="3"
 				placeholder="Session details or tier restrictions..."
 			></textarea>
 		</div>
 	</div>
 	<div slot="action">
-		<button class="btn btn-ghost btn-sm" on:click={() => (showCreateSession = false)}>Cancel</button>
+		<button class="btn btn-ghost btn-sm" on:click={() => (showCreateSession = false)}>Cancel</button
+		>
 		<button class="btn btn-primary btn-sm" disabled={!sName.trim()} on:click={createSession}>
 			Create Slot
 		</button>
@@ -380,7 +416,7 @@
 					</label>
 					<select
 						id="c-mission"
-						class="select select-bordered select-sm w-full"
+						class="select-bordered select w-full select-sm"
 						bind:value={cMissionId}
 						on:change={() => applyMissionRewards(cMissionId)}
 					>
@@ -394,10 +430,12 @@
 					<label for="c-hex" class="mb-1 block text-xs font-medium text-base-content/75">
 						Hex Explored (optional)
 					</label>
-					<select id="c-hex" class="select select-bordered select-sm w-full" bind:value={cHexId}>
+					<select id="c-hex" class="select-bordered select w-full select-sm" bind:value={cHexId}>
 						<option value={null}>— None —</option>
 						{#each discoveredHexes as h}
-							<option value={h.id}>Hex ({h.q}, {h.r}) — {h.linked_location_name || h.terrain}</option>
+							<option value={h.id}
+								>Hex ({h.q}, {h.r}) — {h.linked_location_name || h.terrain}</option
+							>
 						{/each}
 					</select>
 				</div>
@@ -407,11 +445,21 @@
 				<span class="mb-1.5 block text-xs font-medium text-base-content/75">Outcome</span>
 				<div class="flex gap-4">
 					<label class="flex cursor-pointer items-center gap-2 text-sm">
-						<input type="radio" class="radio radio-success radio-sm" bind:group={cResult} value="success" />
+						<input
+							type="radio"
+							class="radio radio-sm radio-success"
+							bind:group={cResult}
+							value="success"
+						/>
 						<span>Success</span>
 					</label>
 					<label class="flex cursor-pointer items-center gap-2 text-sm">
-						<input type="radio" class="radio radio-error radio-sm" bind:group={cResult} value="failure" />
+						<input
+							type="radio"
+							class="radio radio-sm radio-error"
+							bind:group={cResult}
+							value="failure"
+						/>
 						<span>Failure</span>
 					</label>
 				</div>
@@ -427,7 +475,7 @@
 						type="number"
 						min="0"
 						bind:value={cGoldEarned}
-						class="input input-bordered input-sm w-full stat-num"
+						class="input-bordered stat-num input w-full input-sm"
 					/>
 				</div>
 				<div>
@@ -439,7 +487,7 @@
 						type="number"
 						min="0"
 						bind:value={cXpEarned}
-						class="input input-bordered input-sm w-full stat-num"
+						class="input-bordered stat-num input w-full input-sm"
 					/>
 				</div>
 			</div>
@@ -451,10 +499,12 @@
 					</span>
 					<div class="flex flex-wrap gap-2">
 						{#each completingSession.players as player}
-							<label class="flex cursor-pointer items-center gap-1.5 rounded border border-base-content/15 px-2.5 py-1 text-xs">
+							<label
+								class="flex cursor-pointer items-center gap-1.5 rounded border border-base-content/15 px-2.5 py-1 text-xs"
+							>
 								<input
 									type="checkbox"
-									class="checkbox checkbox-error checkbox-xs"
+									class="checkbox checkbox-xs checkbox-error"
 									checked={cCasualties.includes(player.id)}
 									on:change={() => toggleCasualty(player.id)}
 								/>
@@ -471,7 +521,7 @@
 				</label>
 				<textarea
 					id="c-aar"
-					class="textarea textarea-bordered w-full text-sm"
+					class="textarea-bordered textarea w-full text-sm"
 					rows="3"
 					bind:value={cAar}
 					placeholder="Summary of events, faction consequences, and notable loot..."
@@ -480,8 +530,9 @@
 		</div>
 	{/if}
 	<div slot="action">
-		<button class="btn btn-ghost btn-sm" on:click={() => (showCompleteModal = false)}>Cancel</button>
-		<button class="btn btn-success btn-sm" disabled={completing} on:click={submitComplete}>
+		<button class="btn btn-ghost btn-sm" on:click={() => (showCompleteModal = false)}>Cancel</button
+		>
+		<button class="btn btn-sm btn-success" disabled={completing} on:click={submitComplete}>
 			{completing ? 'Completing...' : 'Finalize & Award'}
 		</button>
 	</div>

@@ -159,7 +159,9 @@
 	}
 
 	$: activeBaseLayerUrl =
-		activeMap && layerMode !== 'tactical' ? layerUrls[`${activeMap.id}:${layerMode}`] || null : null;
+		activeMap && layerMode !== 'tactical'
+			? layerUrls[`${activeMap.id}:${layerMode}`] || null
+			: null;
 
 	onDestroy(() => {
 		Object.values(layerUrls).forEach((u) => URL.revokeObjectURL(u));
@@ -169,7 +171,10 @@
 		await Promise.all([fetchMaps(), fetchMissions(), fetchFactions()]);
 		if (maps.length > 0) {
 			activeMap = maps[0];
-			if (activeMap.source_region?.center_lat != null && activeMap.source_region?.center_lon != null) {
+			if (
+				activeMap.source_region?.center_lat != null &&
+				activeMap.source_region?.center_lon != null
+			) {
 				pinInput = `${activeMap.source_region.center_lat}, ${activeMap.source_region.center_lon}`;
 			}
 			if (activeMap.source_region?.travel_scale) {
@@ -339,19 +344,27 @@
 			<span class="text-xs font-bold text-base-content/60 uppercase">Tools</span>
 			<div class="join w-full">
 				<button
-					class="btn join-item btn-xs flex-1 {selectedTool === 'select' ? 'btn-primary' : 'btn-outline'}"
+					class="btn join-item flex-1 btn-xs {selectedTool === 'select'
+						? 'btn-primary'
+						: 'btn-outline'}"
 					on:click={() => (selectedTool = 'select')}>Select</button
 				>
 				<button
-					class="btn join-item btn-xs flex-1 {selectedTool === 'paint' ? 'btn-primary' : 'btn-outline'}"
+					class="btn join-item flex-1 btn-xs {selectedTool === 'paint'
+						? 'btn-primary'
+						: 'btn-outline'}"
 					on:click={() => (selectedTool = 'paint')}>Paint</button
 				>
 				<button
-					class="btn join-item btn-xs flex-1 {selectedTool === 'fog' ? 'btn-primary' : 'btn-outline'}"
+					class="btn join-item flex-1 btn-xs {selectedTool === 'fog'
+						? 'btn-primary'
+						: 'btn-outline'}"
 					on:click={() => (selectedTool = 'fog')}>Fog</button
 				>
 				<button
-					class="btn join-item btn-xs flex-1 {selectedTool === 'route' ? 'btn-primary' : 'btn-outline'}"
+					class="btn join-item flex-1 btn-xs {selectedTool === 'route'
+						? 'btn-primary'
+						: 'btn-outline'}"
 					on:click={() => (selectedTool = 'route')}>Route</button
 				>
 			</div>
@@ -510,7 +523,7 @@
 				</div>
 				<div class="flex gap-1">
 					<button
-						class="btn btn-outline btn-xs flex-1"
+						class="btn flex-1 btn-outline btn-xs"
 						disabled={draftRouteHexes.length === 0}
 						on:click={() => (draftRouteHexes = draftRouteHexes.slice(0, -1))}
 					>
@@ -539,7 +552,7 @@
 							<div class="flex items-center justify-between rounded bg-base-300/60 px-2 py-1">
 								<span class="truncate">{r.name || r.type}</span>
 								<button
-									class="btn btn-ghost btn-xs text-error"
+									class="btn btn-ghost text-error btn-xs"
 									disabled={savingRoutes}
 									on:click={() => deleteRoute(r.id)}
 								>
@@ -553,10 +566,7 @@
 		{/if}
 
 		<div class="mt-4 border-t border-base-content/10 pt-3">
-			<button
-				class="btn w-full btn-outline btn-xs"
-				on:click={() => (bakeOpen = !bakeOpen)}
-			>
+			<button class="btn w-full btn-outline btn-xs" on:click={() => (bakeOpen = !bakeOpen)}>
 				{bakeOpen ? 'Hide Earth Baker' : 'Bake Real-Earth Region'}
 			</button>
 			{#if bakeOpen}
@@ -571,7 +581,7 @@
 						<input
 							type="text"
 							bind:value={pinInput}
-							class="input-bordered input input-xs font-mono"
+							class="input-bordered input font-mono input-xs"
 							placeholder="64.1466, -21.9426"
 						/>
 					</label>
@@ -588,10 +598,10 @@
 						<span>Auto-seed hex terrain</span>
 					</label>
 					{#if bakeError}
-						<p class="text-error text-[11px]">{bakeError}</p>
+						<p class="text-[11px] text-error">{bakeError}</p>
 					{/if}
 					{#each bakeWarnings as warning}
-						<p class="text-warning text-[11px]">{warning}</p>
+						<p class="text-[11px] text-warning">{warning}</p>
 					{/each}
 					<button class="btn btn-primary btn-xs" disabled={baking} on:click={bakeEarthLayers}>
 						{baking ? 'Baking DEM + OSM...' : 'Bake Topo & Satellite'}

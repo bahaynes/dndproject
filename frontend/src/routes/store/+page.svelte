@@ -53,9 +53,16 @@
 			if ($auth.user && $auth.token && activeCharacter.stats) {
 				const updatedChar = {
 					...activeCharacter,
-					stats: { ...activeCharacter.stats, gold: Math.max(0, activeCharacter.stats.gold - totalCost) }
+					stats: {
+						...activeCharacter.stats,
+						gold: Math.max(0, activeCharacter.stats.gold - totalCost)
+					}
 				};
-				auth.login({ ...$auth.user, active_character: updatedChar }, $auth.token, $auth.campaign ?? undefined);
+				auth.login(
+					{ ...$auth.user, active_character: updatedChar },
+					$auth.token,
+					$auth.campaign ?? undefined
+				);
 			}
 			showPurchaseConfirm = false;
 			await fetchStoreItems();
@@ -77,17 +84,17 @@
 			{#if activeCharacter}
 				<div class="panel px-4 py-2 text-right">
 					<p class="section-label">Available Gold</p>
-					<p class="text-lg font-semibold text-primary stat-num">{characterGold} GP</p>
+					<p class="stat-num text-lg font-semibold text-primary">{characterGold} GP</p>
 				</div>
 			{/if}
 		</div>
 	</PageHeader>
 
 	{#if error}
-		<div class="alert alert-error mb-6 text-sm">{error}</div>
+		<div class="mb-6 alert text-sm alert-error">{error}</div>
 	{/if}
 	{#if successMessage}
-		<div class="alert alert-success mb-6 text-sm">{successMessage}</div>
+		<div class="mb-6 alert text-sm alert-success">{successMessage}</div>
 	{/if}
 
 	{#if loading}
@@ -95,7 +102,9 @@
 	{:else if storeItems.length === 0}
 		<div class="panel p-12 text-center">
 			<p class="text-base font-medium text-base-content/75">The store shelves are empty.</p>
-			<p class="mt-1 text-sm text-base-content/50">The DM hasn't stocked any items for this campaign yet.</p>
+			<p class="mt-1 text-sm text-base-content/50">
+				The DM hasn't stocked any items for this campaign yet.
+			</p>
 		</div>
 	{:else}
 		<div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -103,7 +112,9 @@
 				<article class="panel panel-interactive flex flex-col p-5">
 					<div class="mb-2 flex items-start justify-between gap-2">
 						<h2 class="text-base font-semibold text-base-content">{item.item.name}</h2>
-						<span class="badge badge-outline border-primary/40 text-primary badge-sm shrink-0 stat-num">
+						<span
+							class="stat-num badge shrink-0 badge-outline border-primary/40 badge-sm text-primary"
+						>
 							{item.price} GP
 						</span>
 					</div>
@@ -112,8 +123,14 @@
 						{item.item.description || 'No description provided.'}
 					</p>
 
-					<div class="mt-auto flex items-center justify-between border-t border-base-content/10 pt-3">
-						<span class="text-xs stat-num {item.quantity_available === 0 ? 'text-warning' : 'text-base-content/60'}">
+					<div
+						class="mt-auto flex items-center justify-between border-t border-base-content/10 pt-3"
+					>
+						<span
+							class="stat-num text-xs {item.quantity_available === 0
+								? 'text-warning'
+								: 'text-base-content/60'}"
+						>
 							{#if item.quantity_available === -1}
 								Unlimited stock
 							{:else if item.quantity_available > 0}
@@ -137,7 +154,11 @@
 	{/if}
 </div>
 
-<Modal show={showPurchaseConfirm} title="Confirm Purchase" onClose={() => (showPurchaseConfirm = false)}>
+<Modal
+	show={showPurchaseConfirm}
+	title="Confirm Purchase"
+	onClose={() => (showPurchaseConfirm = false)}
+>
 	{#if selectedItem}
 		<div class="space-y-4">
 			<p class="text-sm text-base-content/85">
@@ -162,7 +183,7 @@
 						bind:value={purchaseQuantity}
 						min="1"
 						max={selectedItem.quantity_available === -1 ? 99 : selectedItem.quantity_available}
-						class="input input-bordered input-sm flex-1 text-center stat-num"
+						class="input-bordered stat-num input flex-1 text-center input-sm"
 					/>
 					<button
 						class="btn btn-square btn-sm"
@@ -180,13 +201,17 @@
 			</div>
 
 			{#if characterGold < selectedItem.price * purchaseQuantity}
-				<p class="text-xs font-medium text-error">Insufficient Gold ({characterGold} GP available).</p>
+				<p class="text-xs font-medium text-error">
+					Insufficient Gold ({characterGold} GP available).
+				</p>
 			{/if}
 		</div>
 	{/if}
 
 	<div slot="action">
-		<button class="btn btn-ghost btn-sm" on:click={() => (showPurchaseConfirm = false)}>Cancel</button>
+		<button class="btn btn-ghost btn-sm" on:click={() => (showPurchaseConfirm = false)}
+			>Cancel</button
+		>
 		<button
 			class="btn btn-primary btn-sm"
 			disabled={!selectedItem ||

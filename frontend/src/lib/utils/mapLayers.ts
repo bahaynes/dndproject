@@ -49,7 +49,14 @@ export function parseLatLonInput(raw: string): { lat: number; lon: number } | nu
 	if (!pairMatch) return null;
 	const lat = Number(pairMatch[1]);
 	const lon = Number(pairMatch[2]);
-	if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -84 || lat > 84 || lon < -180 || lon > 180) {
+	if (
+		!Number.isFinite(lat) ||
+		!Number.isFinite(lon) ||
+		lat < -84 ||
+		lat > 84 ||
+		lon < -180 ||
+		lon > 180
+	) {
 		return null;
 	}
 	return { lat, lon };

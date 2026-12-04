@@ -5,98 +5,165 @@ import { describe, beforeEach, test, expect, vi } from 'vitest';
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 const mockShip = {
-    id: 1, campaign_id: 1, name: 'The Meridian', level: 2, essence: 30,
-    motd: 'Stay sharp.', status: 'nominal', long_rest_cost: 4,
-    next_threshold: 50, essence_to_next_level: 20, created_at: '2026-01-01T00:00:00Z',
+	id: 1,
+	campaign_id: 1,
+	name: 'The Meridian',
+	level: 2,
+	essence: 30,
+	motd: 'Stay sharp.',
+	status: 'nominal',
+	long_rest_cost: 4,
+	next_threshold: 50,
+	essence_to_next_level: 20,
+	created_at: '2026-01-01T00:00:00Z'
 };
 
 const mockSession = {
-    id: 1, name: 'Into the Dark Reach', description: 'Deep run.',
-    session_date: new Date(Date.now() + 86400000 * 3).toISOString(),
-    status: 'Open', min_players: 4, max_players: 6, players: [],
-    proposals: [{
-        id: 10, session_id: 1, mission_id: 5, proposed_by_id: 2,
-        status: 'proposed',
-        mission: { id: 5, name: 'The Bone Market', tier: 'Tier 1', region: 'Outer Rim', description: null,
-            status: 'active', cooldown_days: 7, is_retired: false, is_discoverable: true,
-            last_run_date: null, rewards: [], players: [] },
-        backers: [{ id: 2, name: 'Vesper', description: null, image_url: null, owner_id: 99 }],
-    }],
+	id: 1,
+	name: 'Into the Dark Reach',
+	description: 'Deep run.',
+	session_date: new Date(Date.now() + 86400000 * 3).toISOString(),
+	status: 'Open',
+	min_players: 4,
+	max_players: 6,
+	players: [],
+	proposals: [
+		{
+			id: 10,
+			session_id: 1,
+			mission_id: 5,
+			proposed_by_id: 2,
+			status: 'proposed',
+			mission: {
+				id: 5,
+				name: 'The Bone Market',
+				tier: 'Tier 1',
+				region: 'Outer Rim',
+				description: null,
+				status: 'active',
+				cooldown_days: 7,
+				is_retired: false,
+				is_discoverable: true,
+				last_run_date: null,
+				rewards: [],
+				players: []
+			},
+			backers: [{ id: 2, name: 'Vesper', description: null, image_url: null, owner_id: 99 }]
+		}
+	]
 };
 
 const mockMissions = [
-    { id: 5, name: 'The Bone Market', tier: 'Tier 1', region: 'Outer Rim', description: 'A grim place.',
-      status: 'active', cooldown_days: 7, is_retired: false, is_discoverable: true,
-      last_run_date: null, rewards: [], players: [] },
-    { id: 6, name: 'The Pale Gate', tier: 'Tier 2', region: 'Core Approach', description: null,
-      status: 'active', cooldown_days: 14, is_retired: false, is_discoverable: true,
-      last_run_date: null, rewards: [], players: [] },
+	{
+		id: 5,
+		name: 'The Bone Market',
+		tier: 'Tier 1',
+		region: 'Outer Rim',
+		description: 'A grim place.',
+		status: 'active',
+		cooldown_days: 7,
+		is_retired: false,
+		is_discoverable: true,
+		last_run_date: null,
+		rewards: [],
+		players: []
+	},
+	{
+		id: 6,
+		name: 'The Pale Gate',
+		tier: 'Tier 2',
+		region: 'Core Approach',
+		description: null,
+		status: 'active',
+		cooldown_days: 14,
+		is_retired: false,
+		is_discoverable: true,
+		last_run_date: null,
+		rewards: [],
+		players: []
+	}
 ];
 
 vi.mock('$lib/api', () => ({
-    api: vi.fn((_method: string, path: string) => {
-        if (path.startsWith('/ship')) return Promise.resolve(mockShip);
-        if (path.startsWith('/sessions')) return Promise.resolve([mockSession]);
-        if (path.startsWith('/missions')) return Promise.resolve(mockMissions);
-        return Promise.resolve(null);
-    }),
+	api: vi.fn((_method: string, path: string) => {
+		if (path.startsWith('/ship')) return Promise.resolve(mockShip);
+		if (path.startsWith('/sessions')) return Promise.resolve([mockSession]);
+		if (path.startsWith('/missions')) return Promise.resolve(mockMissions);
+		return Promise.resolve(null);
+	})
 }));
 
 vi.mock('$lib/auth', () => ({
-    auth: {
-        subscribe: (fn: any) => {
-            fn({
-                isAuthenticated: true,
-                token: 'test-token',
-                user: {
-                    id: 1, username: 'testplayer', discord_id: '123', email: 'test@test.com',
-                    role: 'player', is_active: true,
-                    active_character: {
-                        id: 7, name: 'Cassia Vell', class_name: 'Rogue', level: 3,
-                        status: 'Active', missions_completed: 5, owner_id: 1,
-                        stats: { id: 1, character_id: 7 },
-                        inventory: [], missions: [], game_sessions: [],
-                    },
-                    characters: [],
-                },
-                campaign: { id: 1, name: 'Meridian Crew' },
-            });
-            return () => {};
-        },
-    },
+	auth: {
+		subscribe: (fn: any) => {
+			fn({
+				isAuthenticated: true,
+				token: 'test-token',
+				user: {
+					id: 1,
+					username: 'testplayer',
+					discord_id: '123',
+					email: 'test@test.com',
+					role: 'player',
+					is_active: true,
+					active_character: {
+						id: 7,
+						name: 'Cassia Vell',
+						class_name: 'Rogue',
+						level: 3,
+						status: 'Active',
+						missions_completed: 5,
+						owner_id: 1,
+						stats: { id: 1, character_id: 7 },
+						inventory: [],
+						missions: [],
+						game_sessions: []
+					},
+					characters: []
+				},
+				campaign: { id: 1, name: 'Meridian Crew' }
+			});
+			return () => {};
+		}
+	}
 }));
 
 describe('Dashboard', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        Object.defineProperty(window, 'localStorage', {
-            value: { getItem: vi.fn(() => 'token'), setItem: vi.fn(), removeItem: vi.fn(), clear: vi.fn() },
-            writable: true,
-        });
-    });
+	beforeEach(() => {
+		vi.clearAllMocks();
+		Object.defineProperty(window, 'localStorage', {
+			value: {
+				getItem: vi.fn(() => 'token'),
+				setItem: vi.fn(),
+				removeItem: vi.fn(),
+				clear: vi.fn()
+			},
+			writable: true
+		});
+	});
 
-    test('shows character identity banner with name, class, and level', async () => {
-        render(Dashboard);
-        await waitFor(() => expect(screen.getByText('Cassia Vell')).toBeInTheDocument());
-        expect(screen.getByText(/Rogue/)).toBeInTheDocument();
-        expect(screen.getByText(/Level 3/)).toBeInTheDocument();
-    });
+	test('shows character identity banner with name, class, and level', async () => {
+		render(Dashboard);
+		await waitFor(() => expect(screen.getByText('Cassia Vell')).toBeInTheDocument());
+		expect(screen.getByText(/Rogue/)).toBeInTheDocument();
+		expect(screen.getByText(/Level 3/)).toBeInTheDocument();
+	});
 
-    test('shows Play This Week section heading and docs link', async () => {
-        render(Dashboard);
-        await waitFor(() => expect(screen.getByText('Play This Week')).toBeInTheDocument());
-        expect(screen.getByText(/How West Marches Works/)).toBeInTheDocument();
-    });
+	test('shows Play This Week section heading and docs link', async () => {
+		render(Dashboard);
+		await waitFor(() => expect(screen.getByText('Play This Week')).toBeInTheDocument());
+		expect(screen.getByText(/How West Marches Works/)).toBeInTheDocument();
+	});
 
-    test('shows upcoming session with its proposal and seat signup button', async () => {
-        render(Dashboard);
-        await waitFor(() => expect(screen.getByText('Into the Dark Reach')).toBeInTheDocument());
-        expect(screen.getAllByText('The Bone Market').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText("I'm Playing (0/6)")).toBeInTheDocument();
-    });
+	test('shows upcoming session with its proposal and seat signup button', async () => {
+		render(Dashboard);
+		await waitFor(() => expect(screen.getByText('Into the Dark Reach')).toBeInTheDocument());
+		expect(screen.getAllByText('The Bone Market').length).toBeGreaterThanOrEqual(1);
+		expect(screen.getByText("I'm Playing (0/6)")).toBeInTheDocument();
+	});
 
-    test('shows campaign bulletin MOTD', async () => {
-        render(Dashboard);
-        await waitFor(() => expect(screen.getByText('Stay sharp.')).toBeInTheDocument());
-    });
+	test('shows campaign bulletin MOTD', async () => {
+		render(Dashboard);
+		await waitFor(() => expect(screen.getByText('Stay sharp.')).toBeInTheDocument());
+	});
 });

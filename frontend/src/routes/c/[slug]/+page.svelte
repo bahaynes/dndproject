@@ -77,7 +77,7 @@
 				This campaign landing page either does not exist or has not been published yet.
 			</p>
 			<div class="flex flex-wrap justify-center gap-3 pt-2">
-				<a href="/" class="btn btn-sm btn-primary">Go Home</a>
+				<a href="/" class="btn btn-primary btn-sm">Go Home</a>
 				<a href="/docs" class="btn btn-outline btn-sm">Player Guide</a>
 			</div>
 		</div>

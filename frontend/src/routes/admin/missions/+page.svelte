@@ -11,7 +11,14 @@
 
 	let missions: Mission[] = [];
 	let availableItems: Item[] = [];
-	let hexOptions: { key: string; mapId: number; q: number; r: number; label: string; linkedMissionId?: number | null }[] = [];
+	let hexOptions: {
+		key: string;
+		mapId: number;
+		q: number;
+		r: number;
+		label: string;
+		linkedMissionId?: number | null;
+	}[] = [];
 	let loading = true;
 	let error = '';
 	let success = '';
@@ -61,7 +68,9 @@
 	}
 
 	function buildPrompt(): string {
-		const tierLabel = mTier ? `${mTier} (${TIER_PRESETS[mTier]?.label ?? 'D&D 5e'})` : 'Tier 1 (Levels 1-4)';
+		const tierLabel = mTier
+			? `${mTier} (${TIER_PRESETS[mTier]?.label ?? 'D&D 5e'})`
+			: 'Tier 1 (Levels 1-4)';
 		return [
 			`Design a D&D 5e West Marches one-shot quest for ${tierLabel}.`,
 			mRegion ? `Region / Setting: ${mRegion}.` : 'Region / Setting: Frontier wilderness.',
@@ -240,7 +249,9 @@
 				}
 				if (mHexKey && saved?.id) {
 					const [newMap, newQ, newR] = mHexKey.split(':');
-					await api('PUT', `/maps/${newMap}/hexes/${newQ}/${newR}`, { linked_mission_id: saved.id });
+					await api('PUT', `/maps/${newMap}/hexes/${newQ}/${newR}`, {
+						linked_mission_id: saved.id
+					});
 				}
 				await fetchMaps();
 			}
@@ -265,16 +276,14 @@
 	title="Manage Missions"
 	subtitle="Create quests with D&D 5e Gold & XP rewards or use the zero-cost LLM prompt helper."
 >
-	<button slot="actions" class="btn btn-primary btn-sm" on:click={openCreate}>
-		+ New Quest
-	</button>
+	<button slot="actions" class="btn btn-primary btn-sm" on:click={openCreate}> + New Quest </button>
 </PageHeader>
 
 {#if success}
-	<div class="alert alert-success mb-4 text-sm">{success}</div>
+	<div class="mb-4 alert text-sm alert-success">{success}</div>
 {/if}
 {#if error}
-	<div class="alert alert-error mb-4 text-sm">{error}</div>
+	<div class="mb-4 alert text-sm alert-error">{error}</div>
 {/if}
 
 {#if loading}
@@ -293,10 +302,11 @@
 					<div class="min-w-0 flex-1">
 						<div class="mb-2 flex flex-wrap items-center gap-2">
 							<h3 class="text-base font-semibold text-base-content">{mission.name}</h3>
-							<span class="badge badge-sm badge-outline">{mission.status}</span>
+							<span class="badge badge-outline badge-sm">{mission.status}</span>
 							{#if !mission.is_discoverable}
-								<span class="badge badge-sm badge-warning" title="Players can't see this mission yet"
-									>Hidden</span
+								<span
+									class="badge badge-sm badge-warning"
+									title="Players can't see this mission yet">Hidden</span
 								>
 							{/if}
 							{#if mission.tier}
@@ -307,16 +317,20 @@
 							{/if}
 							{#if mission.foundry_module}
 								<span
-									class="badge badge-ghost badge-sm font-mono"
+									class="badge badge-ghost font-mono badge-sm"
 									title="Foundry one-shot module (linked via the MCP connector)"
 									>Foundry: {mission.foundry_module}</span
 								>
 							{/if}
 							{#if gp > 0}
-								<span class="rounded bg-primary/15 px-2 py-0.5 text-xs text-primary stat-num">{gp} GP</span>
+								<span class="stat-num rounded bg-primary/15 px-2 py-0.5 text-xs text-primary"
+									>{gp} GP</span
+								>
 							{/if}
 							{#if xp > 0}
-								<span class="rounded bg-secondary/15 px-2 py-0.5 text-xs text-secondary stat-num">{xp} XP</span>
+								<span class="stat-num rounded bg-secondary/15 px-2 py-0.5 text-xs text-secondary"
+									>{xp} XP</span
+								>
 							{/if}
 						</div>
 						<div class="prose prose-sm max-w-none text-xs text-base-content/75">
@@ -344,7 +358,7 @@
 							Edit
 						</button>
 						<button
-							class="btn btn-ghost btn-xs text-base-content/60"
+							class="btn btn-ghost text-base-content/60 btn-xs"
 							on:click={() => patchStatus(mission.id, 'Cancelled')}
 						>
 							Retire
@@ -367,7 +381,7 @@
 			<span class="section-label">Quest Details</span>
 			<button
 				type="button"
-				class="btn btn-outline btn-xs border-primary/40 text-primary"
+				class="btn border-primary/40 btn-outline text-primary btn-xs"
 				on:click={() => (showPromptHelper = !showPromptHelper)}
 			>
 				{showPromptHelper ? 'Close Prompt Helper' : 'LLM Prompt Helper (Copy/Paste)'}
@@ -375,7 +389,7 @@
 		</div>
 
 		{#if showPromptHelper}
-			<div class="rounded-md border border-primary/30 bg-base-300/70 p-4 space-y-3">
+			<div class="space-y-3 rounded-md border border-primary/30 bg-base-300/70 p-4">
 				<p class="text-xs text-base-content/75">
 					Generate a quest using your own ChatGPT, Claude, or Gemini account at zero cost.
 				</p>
@@ -384,7 +398,7 @@
 						type="text"
 						bind:value={llmTheme}
 						placeholder="Optional theme (e.g. sunken goblin shrine, dragon cultists)"
-						class="input input-bordered input-xs flex-1"
+						class="input-bordered input flex-1 input-xs"
 					/>
 					<button type="button" class="btn btn-primary btn-xs" on:click={copyPrompt}>
 						Copy Prompt
@@ -403,7 +417,7 @@
 						bind:value={llmPasteText}
 						rows="4"
 						placeholder={'{"name": "...", "description": "...", "tier": "Tier 1", "region": "...", "gold": 50, "xp": 300}'}
-						class="textarea textarea-bordered w-full font-mono text-xs"
+						class="textarea-bordered textarea w-full font-mono text-xs"
 					></textarea>
 				</div>
 				{#if parseError}
@@ -423,12 +437,14 @@
 		{/if}
 
 		<div>
-			<label for="m-name" class="mb-1 block text-xs font-medium text-base-content/75">Quest Title</label>
+			<label for="m-name" class="mb-1 block text-xs font-medium text-base-content/75"
+				>Quest Title</label
+			>
 			<input
 				id="m-name"
 				type="text"
 				bind:value={mName}
-				class="input input-bordered input-sm w-full"
+				class="input-bordered input w-full input-sm"
 				placeholder="e.g. The Sunken Vault"
 			/>
 		</div>
@@ -437,13 +453,13 @@
 			<div>
 				<label for="m-tier" class="mb-1 block text-xs font-medium text-base-content/75">Tier</label>
 				<div class="flex gap-2">
-					<select id="m-tier" bind:value={mTier} class="select select-bordered select-sm flex-1">
+					<select id="m-tier" bind:value={mTier} class="select-bordered select flex-1 select-sm">
 						<option value="Tier 1">Tier 1 (Lvl 1–4)</option>
 						<option value="Tier 2">Tier 2 (Lvl 5–10)</option>
 						<option value="Tier 3">Tier 3 (Lvl 11–16)</option>
 						<option value="Tier 4">Tier 4 (Lvl 17–20)</option>
 					</select>
-					<button type="button" class="btn btn-ghost btn-sm text-xs" on:click={applyTierPreset}>
+					<button type="button" class="btn btn-ghost text-xs btn-sm" on:click={applyTierPreset}>
 						Preset
 					</button>
 				</div>
@@ -457,7 +473,7 @@
 					id="m-region"
 					type="text"
 					bind:value={mRegion}
-					class="input input-bordered input-sm w-full"
+					class="input-bordered input w-full input-sm"
 					placeholder="e.g. Ashwood Trail"
 				/>
 			</div>
@@ -473,7 +489,7 @@
 					type="number"
 					min="0"
 					bind:value={mGold}
-					class="input input-bordered input-sm w-full stat-num"
+					class="input-bordered stat-num input w-full input-sm"
 				/>
 			</div>
 			<div>
@@ -485,14 +501,18 @@
 					type="number"
 					min="0"
 					bind:value={mXp}
-					class="input input-bordered input-sm w-full stat-num"
+					class="input-bordered stat-num input w-full input-sm"
 				/>
 			</div>
 			<div class="col-span-2 sm:col-span-1">
 				<label for="m-item" class="mb-1 block text-xs font-medium text-base-content/75">
 					Item Reward
 				</label>
-				<select id="m-item" bind:value={mItemRewardId} class="select select-bordered select-sm w-full">
+				<select
+					id="m-item"
+					bind:value={mItemRewardId}
+					class="select-bordered select w-full select-sm"
+				>
 					<option value={undefined}>None</option>
 					{#each availableItems as item}
 						<option value={item.id}>{item.name}</option>
@@ -506,7 +526,7 @@
 				<label for="m-hex" class="mb-1 block text-xs font-medium text-base-content/75">
 					Map Hex (optional — shows ★ marker on World Map)
 				</label>
-				<select id="m-hex" bind:value={mHexKey} class="select select-bordered select-sm w-full">
+				<select id="m-hex" bind:value={mHexKey} class="select-bordered select w-full select-sm">
 					<option value="">— Not linked to a hex —</option>
 					{#each hexOptions as h}
 						<option value={h.key}>{h.label}</option>
@@ -517,18 +537,22 @@
 
 		<div>
 			<div class="mb-1 flex items-center justify-between">
-				<label for="m-desc" class="text-xs font-medium text-base-content/75">Briefing (Markdown)</label>
+				<label for="m-desc" class="text-xs font-medium text-base-content/75"
+					>Briefing (Markdown)</label
+				>
 				<div class="join">
 					<button
 						type="button"
-						class="btn btn-xs join-item {mDescriptionTab === 'write' ? 'btn-primary' : 'btn-ghost'}"
+						class="btn join-item btn-xs {mDescriptionTab === 'write' ? 'btn-primary' : 'btn-ghost'}"
 						on:click={() => (mDescriptionTab = 'write')}
 					>
 						Write
 					</button>
 					<button
 						type="button"
-						class="btn btn-xs join-item {mDescriptionTab === 'preview' ? 'btn-primary' : 'btn-ghost'}"
+						class="btn join-item btn-xs {mDescriptionTab === 'preview'
+							? 'btn-primary'
+							: 'btn-ghost'}"
 						on:click={() => (mDescriptionTab = 'preview')}
 					>
 						Preview
@@ -539,7 +563,7 @@
 				<textarea
 					id="m-desc"
 					bind:value={mDescription}
-					class="textarea textarea-bordered h-32 w-full text-sm"
+					class="textarea-bordered textarea h-32 w-full text-sm"
 					placeholder="Describe the quest hook, objectives, and hazards..."
 				></textarea>
 			{:else}
@@ -558,10 +582,16 @@
 				{showAdvanced ? '▾' : '▸'} Advanced Options (Status, Cooldown, Prerequisites)
 			</button>
 			{#if showAdvanced}
-				<div class="mt-2 grid grid-cols-1 gap-3 rounded-md border border-base-content/10 p-3 sm:grid-cols-2">
+				<div
+					class="mt-2 grid grid-cols-1 gap-3 rounded-md border border-base-content/10 p-3 sm:grid-cols-2"
+				>
 					<div>
 						<label for="m-status" class="mb-1 block text-xs text-base-content/70">Status</label>
-						<select id="m-status" bind:value={mStatus} class="select select-bordered select-sm w-full">
+						<select
+							id="m-status"
+							bind:value={mStatus}
+							class="select-bordered select w-full select-sm"
+						>
 							<option value="Available">Available</option>
 							<option value="In Progress">In Progress</option>
 							<option value="Completed">Completed</option>
@@ -569,20 +599,26 @@
 						</select>
 					</div>
 					<div>
-						<label for="m-cooldown" class="mb-1 block text-xs text-base-content/70">Cooldown (days)</label>
+						<label for="m-cooldown" class="mb-1 block text-xs text-base-content/70"
+							>Cooldown (days)</label
+						>
 						<input
 							id="m-cooldown"
 							type="number"
 							min="0"
 							bind:value={mCooldown}
-							class="input input-bordered input-xs w-full stat-num"
+							class="input-bordered stat-num input w-full input-xs"
 						/>
 					</div>
 					<div class="sm:col-span-2">
 						<label for="m-prereq" class="mb-1 block text-xs text-base-content/70">
 							Prerequisite Quest
 						</label>
-						<select id="m-prereq" bind:value={mPrerequisiteId} class="select select-bordered select-sm w-full">
+						<select
+							id="m-prereq"
+							bind:value={mPrerequisiteId}
+							class="select-bordered select w-full select-sm"
+						>
 							<option value={undefined}>None</option>
 							{#each missions.filter((m) => m.id !== editingMissionId) as prereq}
 								<option value={prereq.id}>{prereq.name}</option>
@@ -599,7 +635,8 @@
 	</div>
 
 	<div slot="action">
-		<button class="btn btn-ghost btn-sm" on:click={() => (showCreateMission = false)}>Cancel</button>
+		<button class="btn btn-ghost btn-sm" on:click={() => (showCreateMission = false)}>Cancel</button
+		>
 		<button class="btn btn-primary btn-sm" disabled={!mName.trim()} on:click={saveMission}>
 			{editingMissionId ? 'Save Changes' : 'Post Quest'}
 		</button>

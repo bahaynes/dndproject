@@ -12,7 +12,13 @@
 
 	let sessions: GameSessionWithPlayers[] = [];
 	let availableMissions: Mission[] = [];
-	let discoveredHexes: { id: number; q: number; r: number; terrain: string; linked_location_name?: string }[] = [];
+	let discoveredHexes: {
+		id: number;
+		q: number;
+		r: number;
+		terrain: string;
+		linked_location_name?: string;
+	}[] = [];
 	let myCharacters: Character[] = [];
 	let error: string | null = null;
 	let viewFilter: 'upcoming' | 'completed' = 'upcoming';
@@ -43,7 +49,9 @@
 		sessions = sessRes ?? [];
 		availableMissions = (missRes ?? []).filter((m: Mission) => !m.is_retired && m.is_discoverable);
 		myCharacters = charRes ?? [];
-		discoveredHexes = (mapRes ?? []).flatMap((m: any) => (m.hexes ?? []).filter((h: any) => h.is_discovered));
+		discoveredHexes = (mapRes ?? []).flatMap((m: any) =>
+			(m.hexes ?? []).filter((h: any) => h.is_discovered)
+		);
 	}
 
 	function isParticipant(session: GameSessionWithPlayers): boolean {
@@ -93,13 +101,17 @@
 	>
 		<div slot="actions" class="join">
 			<button
-				class="btn btn-sm join-item {viewFilter === 'upcoming' ? 'btn-primary' : 'btn-ghost border border-base-content/15'}"
+				class="btn join-item btn-sm {viewFilter === 'upcoming'
+					? 'btn-primary'
+					: 'border border-base-content/15 btn-ghost'}"
 				on:click={() => (viewFilter = 'upcoming')}
 			>
 				Upcoming
 			</button>
 			<button
-				class="btn btn-sm join-item {viewFilter === 'completed' ? 'btn-primary' : 'btn-ghost border border-base-content/15'}"
+				class="btn join-item btn-sm {viewFilter === 'completed'
+					? 'btn-primary'
+					: 'border border-base-content/15 btn-ghost'}"
 				on:click={() => (viewFilter = 'completed')}
 			>
 				Past Recaps &amp; AARs
@@ -108,7 +120,7 @@
 	</PageHeader>
 
 	{#if error}
-		<div class="alert alert-error mb-6 text-sm">{error}</div>
+		<div class="mb-6 alert text-sm alert-error">{error}</div>
 	{/if}
 
 	{#if filteredSessions.length === 0}
@@ -140,36 +152,48 @@
 					<div class="mb-2 flex items-start justify-between gap-2">
 						<div>
 							<h2 class="text-base font-semibold text-base-content">{session.name}</h2>
-							<p class="mt-0.5 text-xs text-base-content/60 stat-num">
+							<p class="stat-num mt-0.5 text-xs text-base-content/60">
 								{new Date(session.session_date).toLocaleString(undefined, {
 									dateStyle: 'medium',
 									timeStyle: 'short'
 								})}
 							</p>
 						</div>
-						<span class="badge badge-sm {session.result === 'success' ? 'badge-success' : 'badge-error'}">
+						<span
+							class="badge badge-sm {session.result === 'success'
+								? 'badge-success'
+								: 'badge-error'}"
+						>
 							{session.result === 'success' ? 'Victory' : 'Defeat'}
 						</span>
 					</div>
 
 					{#if session.confirmed_mission}
-						<p class="mb-2 text-xs font-medium text-primary">Quest: {session.confirmed_mission.name}</p>
+						<p class="mb-2 text-xs font-medium text-primary">
+							Quest: {session.confirmed_mission.name}
+						</p>
 					{:else if session.confirmed_hex}
 						<p class="mb-2 text-xs font-medium text-primary">
-							Hex ({session.confirmed_hex.q}, {session.confirmed_hex.r}){#if session.confirmed_hex.linked_location_name} — {session.confirmed_hex.linked_location_name}{/if}
+							Hex ({session.confirmed_hex.q}, {session.confirmed_hex
+								.r}){#if session.confirmed_hex.linked_location_name}
+								— {session.confirmed_hex.linked_location_name}{/if}
 						</p>
 					{/if}
 
 					{#if session.players.length > 0}
 						<div class="mb-3 flex flex-wrap gap-1">
 							{#each session.players as p}
-								<span class="rounded bg-base-300 px-1.5 py-0.5 text-[11px] text-base-content/80">{p.name}</span>
+								<span class="rounded bg-base-300 px-1.5 py-0.5 text-[11px] text-base-content/80"
+									>{p.name}</span
+								>
 							{/each}
 						</div>
 					{/if}
 
 					{#if session.after_action_report}
-						<div class="mb-3 rounded-md border border-base-content/10 bg-base-300/60 p-3 text-xs text-base-content/80">
+						<div
+							class="mb-3 rounded-md border border-base-content/10 bg-base-300/60 p-3 text-xs text-base-content/80"
+						>
 							<p class="section-label mb-1">DM Summary</p>
 							<MarkdownRenderer content={session.after_action_report} />
 						</div>
@@ -189,14 +213,15 @@
 							</label>
 							<textarea
 								id="fr-{session.id}"
-								class="textarea textarea-bordered w-full text-xs"
+								class="textarea-bordered textarea w-full text-xs"
 								rows="3"
 								placeholder="Write your party's dispatch from this session..."
 								bind:value={fieldReportDraft[session.id]}
 							></textarea>
 							<button
-								class="btn btn-primary btn-xs mt-2 w-full"
-								disabled={!fieldReportDraft[session.id]?.trim() || submittingFieldReport === session.id}
+								class="btn mt-2 w-full btn-primary btn-xs"
+								disabled={!fieldReportDraft[session.id]?.trim() ||
+									submittingFieldReport === session.id}
 								on:click={() => submitFieldReport(session.id)}
 							>
 								{submittingFieldReport === session.id ? 'Submitting...' : 'Post Field Report'}

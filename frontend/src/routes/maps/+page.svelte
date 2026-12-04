@@ -5,7 +5,12 @@
 	import HexGrid from '$lib/components/HexGrid.svelte';
 	import LoadingSpinner from '$lib/components/LoadingSpinner.svelte';
 	import { getFactionBadgeStyle } from '$lib/utils/terrainColors';
-	import { fetchAuthedLayerUrl, type LayerBounds, type MapLayerMode, type MapRoute } from '$lib/utils/mapLayers';
+	import {
+		fetchAuthedLayerUrl,
+		type LayerBounds,
+		type MapLayerMode,
+		type MapRoute
+	} from '$lib/utils/mapLayers';
 	import { hexDistance } from '$lib/utils/hexMath';
 
 	// Minimal types for map view
@@ -84,7 +89,9 @@
 	}
 
 	$: activeBaseLayerUrl =
-		activeMap && layerMode !== 'tactical' ? layerUrls[`${activeMap.id}:${layerMode}`] || null : null;
+		activeMap && layerMode !== 'tactical'
+			? layerUrls[`${activeMap.id}:${layerMode}`] || null
+			: null;
 
 	onDestroy(() => {
 		Object.values(layerUrls).forEach((u) => URL.revokeObjectURL(u));
@@ -287,7 +294,9 @@
 									{selectedHex.linked_mission?.name || 'Posted Quest'}
 								</p>
 								{#if selectedHex.linked_mission?.tier}
-									<span class="badge badge-outline badge-xs mt-1">{selectedHex.linked_mission.tier}</span>
+									<span class="mt-1 badge badge-outline badge-xs"
+										>{selectedHex.linked_mission.tier}</span
+									>
 								{/if}
 								{#if selectedHex.linked_mission?.description}
 									<p class="mt-1.5 line-clamp-3 text-xs text-base-content/75">
@@ -300,13 +309,16 @@
 						<div class="mt-2 border-t border-base-content/10 pt-2">
 							{#if seatedSessions.length > 0}
 								<div class="flex items-center gap-2">
-									<select class="select select-bordered select-sm min-w-0 flex-1" bind:value={proposeSessionId}>
+									<select
+										class="select-bordered select min-w-0 flex-1 select-sm"
+										bind:value={proposeSessionId}
+									>
 										{#each seatedSessions as s}
 											<option value={s.id}>{s.name}</option>
 										{/each}
 									</select>
 									<button
-										class="btn btn-primary btn-sm shrink-0"
+										class="btn shrink-0 btn-primary btn-sm"
 										disabled={proposing || !proposeSessionId}
 										on:click={proposeSelectedHex}
 									>
@@ -317,7 +329,7 @@
 									<p class="mt-1 text-xs text-primary">{proposeMsg}</p>
 								{/if}
 							{:else}
-								<a href="/dashboard" class="btn btn-outline btn-xs w-full">
+								<a href="/dashboard" class="btn w-full btn-outline btn-xs">
 									Join a Session to Propose →
 								</a>
 							{/if}
@@ -376,7 +388,7 @@
 					Designating coordinates... No maps found for this campaign.
 				</p>
 				{#if isAdmin}
-					<a href="/admin/maps" class="btn btn-sm btn-primary">Create a Map</a>
+					<a href="/admin/maps" class="btn btn-primary btn-sm">Create a Map</a>
 				{/if}
 			</div>
 		{/if}

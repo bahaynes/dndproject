@@ -6,7 +6,13 @@
 	export let open = false;
 	export let sessionId: number | null = null;
 	export let missions: Mission[] = [];
-	export let hexes: { id: number; q: number; r: number; terrain: string; linked_location_name?: string }[] = [];
+	export let hexes: {
+		id: number;
+		q: number;
+		r: number;
+		terrain: string;
+		linked_location_name?: string;
+	}[] = [];
 	export let onSuccess: () => Promise<void> | void = () => {};
 	export let onError: (msg: string) => void = () => {};
 
@@ -52,14 +58,14 @@
 		<div class="flex gap-2">
 			<button
 				type="button"
-				class="btn btn-sm flex-1 {mode === 'mission' ? 'btn-primary' : 'btn-outline'}"
+				class="btn flex-1 btn-sm {mode === 'mission' ? 'btn-primary' : 'btn-outline'}"
 				on:click={() => (mode = 'mission')}
 			>
 				Posted Quest
 			</button>
 			<button
 				type="button"
-				class="btn btn-sm flex-1 {mode === 'hex' ? 'btn-primary' : 'btn-outline'}"
+				class="btn flex-1 btn-sm {mode === 'hex' ? 'btn-primary' : 'btn-outline'}"
 				on:click={() => (mode = 'hex')}
 			>
 				Discovered Hex
@@ -71,38 +77,49 @@
 				<p class="text-xs text-base-content/60">No posted quests available right now.</p>
 			{:else}
 				<div>
-					<label for="propose-quest-select" class="mb-1 block text-xs font-medium text-base-content/75">
+					<label
+						for="propose-quest-select"
+						class="mb-1 block text-xs font-medium text-base-content/75"
+					>
 						Select Quest
 					</label>
-					<select id="propose-quest-select" class="select select-bordered w-full" bind:value={selectedMissionId}>
+					<select
+						id="propose-quest-select"
+						class="select-bordered select w-full"
+						bind:value={selectedMissionId}
+					>
 						{#each missions as m}
 							<option value={m.id}>{m.name}{m.tier ? ` (${m.tier})` : ''}</option>
 						{/each}
 					</select>
 				</div>
 			{/if}
+		{:else if hexes.length === 0}
+			<p class="text-xs text-base-content/60">No discovered hexes on the map yet.</p>
 		{:else}
-			{#if hexes.length === 0}
-				<p class="text-xs text-base-content/60">No discovered hexes on the map yet.</p>
-			{:else}
-				<div>
-					<label for="propose-hex-select" class="mb-1 block text-xs font-medium text-base-content/75">
-						Select Discovered Hex
-					</label>
-					<select id="propose-hex-select" class="select select-bordered w-full" bind:value={selectedHexId}>
-						{#each hexes as h}
-							<option value={h.id}>
-								Hex ({h.q}, {h.r}) — {h.linked_location_name || h.terrain}
-							</option>
-						{/each}
-					</select>
-				</div>
-			{/if}
+			<div>
+				<label for="propose-hex-select" class="mb-1 block text-xs font-medium text-base-content/75">
+					Select Discovered Hex
+				</label>
+				<select
+					id="propose-hex-select"
+					class="select-bordered select w-full"
+					bind:value={selectedHexId}
+				>
+					{#each hexes as h}
+						<option value={h.id}>
+							Hex ({h.q}, {h.r}) — {h.linked_location_name || h.terrain}
+						</option>
+					{/each}
+				</select>
+			</div>
 		{/if}
 	</div>
 
 	<div slot="action">
-		<button type="button" class="btn btn-ghost btn-sm" on:click={() => (open = false)}>Cancel</button>
+		<button type="button" class="btn btn-ghost btn-sm" on:click={() => (open = false)}
+			>Cancel</button
+		>
 		<button
 			type="button"
 			class="btn btn-primary btn-sm"

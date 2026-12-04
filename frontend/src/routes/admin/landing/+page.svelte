@@ -425,7 +425,7 @@
 				href="/c/{savedConfig.slug}"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="btn btn-sm btn-primary"
+				class="btn btn-primary btn-sm"
 			>
 				View Live Page
 			</a>
@@ -507,7 +507,7 @@
 								slugTouched = true;
 								slugError = validateSlugValue(slug, isPublished);
 							}}
-							class="input-bordered input input-sm min-w-[220px] flex-1"
+							class="input-bordered input min-w-[220px] flex-1 input-sm"
 						/>
 						<button type="button" class="btn btn-outline btn-sm" on:click={handleAutoFillSlug}>
 							Auto-fill
@@ -679,7 +679,7 @@
 							/>
 							<button
 								type="button"
-								class="btn btn-sm btn-secondary"
+								class="btn btn-secondary btn-sm"
 								disabled={uploadingHero || !selectedFile}
 								on:click={uploadHeroImage}
 							>
@@ -688,7 +688,7 @@
 							{#if savedConfig?.has_hero_image || heroPreviewUrl}
 								<button
 									type="button"
-									class="btn btn-outline btn-sm btn-error"
+									class="btn btn-outline btn-error btn-sm"
 									disabled={removingHero}
 									on:click={removeHeroImage}
 								>
@@ -716,7 +716,7 @@
 							maxlength="200"
 							placeholder="Leave blank if decorative"
 							bind:value={heroImageAlt}
-							class="input-bordered input input-sm w-full"
+							class="input-bordered input w-full input-sm"
 						/>
 					</div>
 				</div>

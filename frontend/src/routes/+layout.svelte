@@ -54,7 +54,7 @@
 			<!-- Left: Mobile menu + Brand -->
 			<div class="flex shrink-0 items-center gap-2">
 				<div class="dropdown lg:hidden">
-					<button tabindex="0" class="btn btn-ghost btn-sm btn-square" aria-label="Mobile Menu">
+					<button tabindex="0" class="btn btn-square btn-ghost btn-sm" aria-label="Mobile Menu">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							class="h-5 w-5"
@@ -77,12 +77,22 @@
 							<li><a href="/dashboard" class:active={isActive(['/dashboard'])}>Dashboard</a></li>
 							<li><a href="/town" class:active={isActive(['/town'])}>Town</a></li>
 							<li><a href="/maps" class:active={isActive(['/maps'])}>World Map</a></li>
-							<li><a href="/missions" class:active={isActive(['/missions', '/sessions'])}>Quests &amp; Schedule</a></li>
-							<li><a href="/characters" class:active={isActive(['/characters', '/roster'])}>Party</a></li>
-							<li><a href="/factions" class:active={isActive(['/factions', '/ledger'])}>Chronicle</a></li>
+							<li>
+								<a href="/missions" class:active={isActive(['/missions', '/sessions'])}
+									>Quests &amp; Schedule</a
+								>
+							</li>
+							<li>
+								<a href="/characters" class:active={isActive(['/characters', '/roster'])}>Party</a>
+							</li>
+							<li>
+								<a href="/factions" class:active={isActive(['/factions', '/ledger'])}>Chronicle</a>
+							</li>
 							<li><a href="/docs" class:active={isActive(['/docs'])}>Guide</a></li>
 							{#if $auth.user?.role === 'admin'}
-								<li><a href="/admin/sessions" class:active={isActive(['/admin'])}>DM Console</a></li>
+								<li>
+									<a href="/admin/sessions" class:active={isActive(['/admin'])}>DM Console</a>
+								</li>
 							{/if}
 							<li><hr class="my-1 border-base-content/10" /></li>
 							<li><a href="/campaigns">Switch Campaign</a></li>
@@ -95,7 +105,7 @@
 
 				<a
 					href={$auth.isAuthenticated ? '/dashboard' : '/'}
-					class="flex items-center gap-2 whitespace-nowrap font-[var(--font-cinzel)] text-base font-semibold tracking-wider text-primary sm:text-lg"
+					class="flex items-center gap-2 text-base font-[var(--font-cinzel)] font-semibold tracking-wider whitespace-nowrap text-primary sm:text-lg"
 				>
 					<img src="/brand/favicon.svg" alt="" class="h-7 w-7" />
 					West Marches
@@ -107,7 +117,9 @@
 				<div class="hidden items-center gap-0.5 lg:flex">
 					<a
 						href="/dashboard"
-						class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/dashboard'])
+						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+							['/dashboard']
+						)
 							? 'bg-primary/15 text-primary'
 							: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 					>
@@ -115,7 +127,9 @@
 					</a>
 					<a
 						href="/town"
-						class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/town'])
+						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+							['/town']
+						)
 							? 'bg-primary/15 text-primary'
 							: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 					>
@@ -123,7 +137,9 @@
 					</a>
 					<a
 						href="/maps"
-						class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/maps'])
+						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+							['/maps']
+						)
 							? 'bg-primary/15 text-primary'
 							: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 					>
@@ -131,7 +147,9 @@
 					</a>
 					<a
 						href="/missions"
-						class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/missions', '/sessions'])
+						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+							['/missions', '/sessions']
+						)
 							? 'bg-primary/15 text-primary'
 							: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 					>
@@ -139,7 +157,9 @@
 					</a>
 					<a
 						href="/characters"
-						class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/characters', '/roster'])
+						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+							['/characters', '/roster']
+						)
 							? 'bg-primary/15 text-primary'
 							: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 					>
@@ -147,7 +167,9 @@
 					</a>
 					<a
 						href="/factions"
-						class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/factions', '/ledger'])
+						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+							['/factions', '/ledger']
+						)
 							? 'bg-primary/15 text-primary'
 							: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 					>
@@ -155,7 +177,9 @@
 					</a>
 					<a
 						href="/docs"
-						class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/docs'])
+						class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+							['/docs']
+						)
 							? 'bg-primary/15 text-primary'
 							: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 					>
@@ -164,7 +188,9 @@
 					{#if $auth.user?.role === 'admin'}
 						<a
 							href="/admin/sessions"
-							class="whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors {isActive(['/admin'])
+							class="rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {isActive(
+								['/admin']
+							)
 								? 'bg-primary/15 text-primary'
 								: 'text-base-content/70 hover:bg-base-300 hover:text-base-content'}"
 						>
@@ -180,7 +206,7 @@
 					{#if $auth.campaign}
 						<a
 							href="/campaigns"
-							class="hidden max-w-[120px] truncate whitespace-nowrap rounded border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/20 md:inline-block"
+							class="hidden max-w-[120px] truncate rounded border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-primary hover:bg-primary/20 md:inline-block"
 							title="Switch Campaign"
 						>
 							{$auth.campaign.name}
@@ -188,9 +214,14 @@
 					{/if}
 
 					<div class="hidden min-w-0 flex-col items-end leading-tight md:flex">
-						<span class="max-w-[150px] truncate whitespace-nowrap text-xs font-medium text-base-content">{$auth.user?.username}</span>
+						<span
+							class="max-w-[150px] truncate text-xs font-medium whitespace-nowrap text-base-content"
+							>{$auth.user?.username}</span
+						>
 						{#if $auth.user?.active_character}
-							<span class="max-w-[150px] truncate whitespace-nowrap text-[11px] text-base-content/55">
+							<span
+								class="max-w-[150px] truncate text-[11px] whitespace-nowrap text-base-content/55"
+							>
 								{$auth.user.active_character.name} · Lvl {$auth.user.active_character.level}
 							</span>
 						{/if}
@@ -199,7 +230,7 @@
 					<div class="dropdown dropdown-end">
 						<button
 							tabindex="0"
-							class="btn btn-ghost btn-circle btn-sm avatar overflow-hidden border border-base-content/15"
+							class="btn avatar btn-circle overflow-hidden border border-base-content/15 btn-ghost btn-sm"
 							aria-label="User Menu"
 						>
 							<div class="w-8 rounded-full">
@@ -221,7 +252,9 @@
 							<li><a href="/characters">My Characters</a></li>
 							<li><a href="/campaigns">Switch Campaign</a></li>
 							<li><hr class="my-1 border-base-content/10" /></li>
-							<li><button on:click={handleLogout} class="font-medium text-error">Logout</button></li>
+							<li>
+								<button on:click={handleLogout} class="font-medium text-error">Logout</button>
+							</li>
 						</ul>
 					</div>
 				{/if}

@@ -51,7 +51,8 @@ describe('Missions Page', () => {
 	test('guides unseated player to join a session before proposing', async () => {
 		vi.mocked(api).mockImplementation((_m: string, path: string) => {
 			if (path === '/missions/') return Promise.resolve([sampleMission]);
-			if (path === '/sessions/') return Promise.resolve([{ id: 1, status: 'Scheduled', players: [] }]);
+			if (path === '/sessions/')
+				return Promise.resolve([{ id: 1, status: 'Scheduled', players: [] }]);
 			return Promise.resolve([]);
 		});
 
@@ -64,7 +65,15 @@ describe('Missions Page', () => {
 		vi.mocked(api).mockImplementation((_m: string, path: string) => {
 			if (path === '/missions/') return Promise.resolve([sampleMission]);
 			if (path === '/sessions/')
-				return Promise.resolve([{ id: 1, name: 'Thu', session_date: new Date().toISOString(), status: 'Scheduled', players: [{ id: 7, owner_id: 1, name: 'Cassia' }] }]);
+				return Promise.resolve([
+					{
+						id: 1,
+						name: 'Thu',
+						session_date: new Date().toISOString(),
+						status: 'Scheduled',
+						players: [{ id: 7, owner_id: 1, name: 'Cassia' }]
+					}
+				]);
 			return Promise.resolve([]);
 		});
 

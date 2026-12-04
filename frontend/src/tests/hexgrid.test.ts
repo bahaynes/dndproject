@@ -5,7 +5,14 @@ import { computeMapViewBox } from '$lib/utils/hexMath';
 
 describe('HexGrid base layers and cartography overlays', () => {
 	const sampleHexes = [
-		{ q: 0, r: 0, terrain: 'plains', is_discovered: true, linked_location_name: 'Haven', linked_mission_id: 1 },
+		{
+			q: 0,
+			r: 0,
+			terrain: 'plains',
+			is_discovered: true,
+			linked_location_name: 'Haven',
+			linked_mission_id: 1
+		},
 		{ q: 1, r: 0, terrain: 'mountain', is_discovered: false }
 	];
 
@@ -69,7 +76,10 @@ describe('HexGrid base layers and cartography overlays', () => {
 
 	test('computeMapViewBox fits hexes and layerBounds symmetrically', () => {
 		const box = computeMapViewBox(
-			[{ q: 0, r: 0 }, { q: 2, r: 0 }],
+			[
+				{ q: 0, r: 0 },
+				{ q: 2, r: 0 }
+			],
 			60,
 			{ min_x: -200, min_y: -150, max_x: 300, max_y: 150 },
 			16 / 9

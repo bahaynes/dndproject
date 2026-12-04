@@ -5,9 +5,9 @@
 </script>
 
 {#if show}
-	<div class="modal modal-open">
-		<div class="modal-box border-primary/20 bg-base-100 relative border shadow-2xl">
-			<button class="btn btn-sm btn-circle absolute right-2 top-2" on:click={onClose}>✕</button>
+	<div class="modal-open modal">
+		<div class="relative modal-box border border-primary/20 bg-base-100 shadow-2xl">
+			<button class="btn absolute top-2 right-2 btn-circle btn-sm" on:click={onClose}>✕</button>
 			{#if title}
 				<h3 class="mb-4 text-lg font-[var(--font-cinzel)] font-bold">{title}</h3>
 			{/if}

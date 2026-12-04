@@ -109,10 +109,10 @@
 </PageHeader>
 
 {#if error}
-	<div class="alert alert-error mb-4 text-sm">{error}</div>
+	<div class="mb-4 alert text-sm alert-error">{error}</div>
 {/if}
 {#if success}
-	<div class="alert alert-success mb-4 text-sm">{success}</div>
+	<div class="mb-4 alert text-sm alert-success">{success}</div>
 {/if}
 
 {#if loading}
@@ -142,7 +142,7 @@
 								</td>
 								<td class="text-right">
 									<button
-										class="btn btn-ghost btn-xs text-primary"
+										class="btn btn-ghost text-primary btn-xs"
 										on:click={() => {
 											selectedItem = item;
 											storePrice = 10;
@@ -186,13 +186,13 @@
 						{#each storeItems as sItem}
 							<tr class="border-b border-base-content/5">
 								<td class="font-medium">{sItem.item.name}</td>
-								<td class="text-primary stat-num">{sItem.price} GP</td>
+								<td class="stat-num text-primary">{sItem.price} GP</td>
 								<td class="stat-num">
 									{sItem.quantity_available === -1 ? '∞' : sItem.quantity_available}
 								</td>
 								<td class="text-right">
 									<button
-										class="btn btn-ghost btn-xs text-error"
+										class="btn btn-ghost text-error btn-xs"
 										on:click={() => removeStoreItem(sItem.id)}
 									>
 										Remove
@@ -224,7 +224,7 @@
 				id="new-item-name"
 				type="text"
 				bind:value={newItemName}
-				class="input input-bordered input-sm w-full"
+				class="input-bordered input w-full input-sm"
 				placeholder="e.g. Longsword +1"
 			/>
 		</div>
@@ -235,7 +235,7 @@
 			<textarea
 				id="new-item-desc"
 				bind:value={newItemDescription}
-				class="textarea textarea-bordered w-full text-sm"
+				class="textarea-bordered textarea w-full text-sm"
 				rows="3"
 				placeholder="Properties, weight, or notes..."
 			></textarea>
@@ -264,7 +264,7 @@
 				type="number"
 				min="0"
 				bind:value={storePrice}
-				class="input input-bordered input-sm w-full stat-num"
+				class="input-bordered stat-num input w-full input-sm"
 			/>
 		</div>
 		<div>
@@ -276,7 +276,7 @@
 				type="number"
 				min="-1"
 				bind:value={storeQuantity}
-				class="input input-bordered input-sm w-full stat-num"
+				class="input-bordered stat-num input w-full input-sm"
 			/>
 		</div>
 	</div>

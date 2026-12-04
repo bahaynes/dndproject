@@ -274,7 +274,7 @@
 				</label>
 				<input
 					id="camp-hub-name"
-					class="input-bordered input input-sm w-full"
+					class="input-bordered input w-full input-sm"
 					bind:value={editName}
 					placeholder="e.g. Crossroads Keep"
 				/>
@@ -302,7 +302,7 @@
 					type="number"
 					min="0"
 					step="1"
-					class="input-bordered input input-sm w-full"
+					class="input-bordered input w-full input-sm"
 					bind:value={editStartingGold}
 				/>
 			</div>
@@ -315,7 +315,7 @@
 			{/if}
 
 			<div class="flex justify-end">
-				<button class="btn btn-sm btn-primary" on:click={saveSettings} disabled={saving}>
+				<button class="btn btn-primary btn-sm" on:click={saveSettings} disabled={saving}>
 					{saving ? 'Saving...' : 'Save Settings'}
 				</button>
 			</div>
@@ -366,7 +366,7 @@
 			{/if}
 			<div>
 				<button
-					class="btn btn-outline btn-sm btn-primary"
+					class="btn btn-outline btn-primary btn-sm"
 					on:click={seedStarterData}
 					disabled={seeding}
 				>
@@ -429,7 +429,7 @@
 					<span class="font-semibold text-base-content"
 						>Ready to import: {importPreview.world_name}</span
 					>
-					<button class="btn btn-xs btn-primary" on:click={importWorld} disabled={importing}>
+					<button class="btn btn-primary btn-xs" on:click={importWorld} disabled={importing}>
 						{importing
 							? 'Importing...'
 							: `Confirm ${importMode === 'replace' ? 'Replace' : 'Merge'} Import`}
@@ -512,7 +512,7 @@
 					<input
 						id="dm-role-input"
 						type="text"
-						class="input-bordered input input-sm w-full"
+						class="input-bordered input w-full input-sm"
 						placeholder="Leave blank: only site admins are DMs"
 						bind:value={dmRoleId}
 					/>
@@ -528,7 +528,7 @@
 					<input
 						id="player-role-input"
 						type="text"
-						class="input-bordered input input-sm w-full"
+						class="input-bordered input w-full input-sm"
 						placeholder="Leave blank: any server member can join"
 						bind:value={playerRoleId}
 					/>
@@ -547,7 +547,7 @@
 			{/if}
 
 			<div>
-				<button class="btn btn-sm btn-primary" on:click={saveDiscordRoles} disabled={savingRoles}>
+				<button class="btn btn-primary btn-sm" on:click={saveDiscordRoles} disabled={savingRoles}>
 					{savingRoles ? 'Saving...' : 'Save Role Mapping'}
 				</button>
 			</div>

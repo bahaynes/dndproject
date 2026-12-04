@@ -270,7 +270,7 @@
 					</div>
 					<a
 						href="{API_BASE_URL}/auth/discord/login?return_to=/campaigns"
-						class="btn btn-sm btn-primary">Connect Discord</a
+						class="btn btn-primary btn-sm">Connect Discord</a
 					>
 				</div>
 			{:else if availableCampaigns.length === 0}

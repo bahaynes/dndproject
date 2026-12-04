@@ -53,7 +53,7 @@ describe('SessionCard', () => {
 		vi.clearAllMocks();
 	});
 
-	test('unseated player sees I\'m Playing button and can claim a seat', async () => {
+	test("unseated player sees I'm Playing button and can claim a seat", async () => {
 		const onRefresh = vi.fn();
 		render(SessionCard, {
 			props: { session: baseSession, userId: 1, activeCharacterId: 7, myCharacters: [], onRefresh }
@@ -71,8 +71,32 @@ describe('SessionCard', () => {
 			players: [{ id: 7, name: 'Cassia', class_name: 'Rogue', level: 3, owner_id: 1 }]
 		};
 		const myCharacters = [
-			{ id: 7, name: 'Cassia', class_name: 'Rogue', level: 3, status: 'Active' as const, owner_id: 1, missions_completed: 0, stats: { id: 1, character_id: 7, gold: 0, xp: 0 }, inventory: [], missions: [], game_sessions: [] },
-			{ id: 8, name: 'Bram', class_name: 'Wizard', level: 3, status: 'Active' as const, owner_id: 1, missions_completed: 0, stats: { id: 2, character_id: 8, gold: 0, xp: 0 }, inventory: [], missions: [], game_sessions: [] }
+			{
+				id: 7,
+				name: 'Cassia',
+				class_name: 'Rogue',
+				level: 3,
+				status: 'Active' as const,
+				owner_id: 1,
+				missions_completed: 0,
+				stats: { id: 1, character_id: 7, gold: 0, xp: 0 },
+				inventory: [],
+				missions: [],
+				game_sessions: []
+			},
+			{
+				id: 8,
+				name: 'Bram',
+				class_name: 'Wizard',
+				level: 3,
+				status: 'Active' as const,
+				owner_id: 1,
+				missions_completed: 0,
+				stats: { id: 2, character_id: 8, gold: 0, xp: 0 },
+				inventory: [],
+				missions: [],
+				game_sessions: []
+			}
 		];
 
 		render(SessionCard, {
