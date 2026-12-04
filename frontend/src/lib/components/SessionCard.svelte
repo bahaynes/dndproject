@@ -98,12 +98,12 @@
 	<div class="mb-3 flex items-start justify-between gap-3">
 		<div class="min-w-0">
 			<h3 class="text-base font-semibold text-base-content">{session.name}</h3>
-			<p class="mt-0.5 text-xs text-base-content/65 stat-num">
+			<p class="stat-num mt-0.5 text-xs text-base-content/65">
 				{formatDate(session.session_date)} · {session.players.length}/{session.max_players} seats
 			</p>
 		</div>
 		<span
-			class="badge badge-sm shrink-0 whitespace-nowrap {session.status === 'Confirmed'
+			class="badge shrink-0 badge-sm whitespace-nowrap {session.status === 'Confirmed'
 				? 'badge-success'
 				: 'badge-outline border-primary/40 text-primary'}"
 		>
@@ -117,9 +117,13 @@
 
 	<!-- Seated Party -->
 	<div class="mb-3">
-		<p class="section-label mb-1.5">Seated Party ({session.players.length}/{session.max_players})</p>
+		<p class="section-label mb-1.5">
+			Seated Party ({session.players.length}/{session.max_players})
+		</p>
 		{#if session.players.length === 0}
-			<p class="text-xs italic text-base-content/45">No one signed up yet — claim the first seat.</p>
+			<p class="text-xs text-base-content/45 italic">
+				No one signed up yet — claim the first seat.
+			</p>
 		{:else}
 			<div class="flex flex-wrap gap-1.5">
 				{#each session.players as player}
@@ -128,7 +132,9 @@
 							? 'border border-primary/40 bg-primary/15 text-primary'
 							: 'bg-base-300 text-base-content/85'}"
 					>
-						{player.name}{#if player.level} · L{player.level}{/if}{#if player.class_name} {player.class_name}{/if}
+						{player.name}{#if player.level}
+							· L{player.level}{/if}{#if player.class_name}
+							{player.class_name}{/if}
 					</span>
 				{/each}
 			</div>
@@ -143,7 +149,9 @@
 				{#if session.confirmed_mission}
 					{session.confirmed_mission.name}
 				{:else if session.confirmed_hex}
-					Hex ({session.confirmed_hex.q}, {session.confirmed_hex.r}){#if session.confirmed_hex.linked_location_name} — {session.confirmed_hex.linked_location_name}{/if}
+					Hex ({session.confirmed_hex.q}, {session.confirmed_hex
+						.r}){#if session.confirmed_hex.linked_location_name}
+						— {session.confirmed_hex.linked_location_name}{/if}
 				{/if}
 			</p>
 		</div>
@@ -163,25 +171,32 @@
 			</div>
 
 			{#if activeProposals.length === 0}
-				<p class="rounded-md border border-dashed border-base-content/15 p-2.5 text-xs text-base-content/50">
+				<p
+					class="rounded-md border border-dashed border-base-content/15 p-2.5 text-xs text-base-content/50"
+				>
 					No proposals yet — join a seat to propose a quest or hex, or decide at the table.
 				</p>
 			{:else}
 				{#each activeProposals as proposal}
-					<div class="flex items-center justify-between gap-2 rounded-md border border-base-content/10 bg-base-300/40 px-3 py-2">
+					<div
+						class="flex items-center justify-between gap-2 rounded-md border border-base-content/10 bg-base-300/40 px-3 py-2"
+					>
 						<div class="min-w-0">
 							<p class="truncate text-xs font-medium text-base-content">
 								{proposalTitle(proposal)}
 							</p>
-							<p class="text-[11px] text-base-content/55 stat-num">
-								{proposal.backers.length} {proposal.backers.length === 1 ? 'vote' : 'votes'}
-								{#if proposal.mission?.tier} · {proposal.mission.tier}{/if}
-								{#if proposal.hex} · {proposal.hex.terrain}{/if}
+							<p class="stat-num text-[11px] text-base-content/55">
+								{proposal.backers.length}
+								{proposal.backers.length === 1 ? 'vote' : 'votes'}
+								{#if proposal.mission?.tier}
+									· {proposal.mission.tier}{/if}
+								{#if proposal.hex}
+									· {proposal.hex.terrain}{/if}
 							</p>
 						</div>
 						{#if mySeatedChar}
 							<button
-								class="btn btn-xs shrink-0 {isVoting(proposal) ? 'btn-primary' : 'btn-outline'}"
+								class="btn shrink-0 btn-xs {isVoting(proposal) ? 'btn-primary' : 'btn-outline'}"
 								disabled={busy}
 								on:click={() => toggleVote(proposal.id)}
 							>
@@ -195,12 +210,14 @@
 	{/if}
 
 	<!-- Actions: Join / Leave / Swap Character -->
-	<div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 pt-3">
+	<div
+		class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 pt-3"
+	>
 		{#if mySeatedChar}
 			<div class="flex items-center gap-2">
 				{#if activeChoices.length > 1}
 					<select
-						class="select select-bordered select-sm"
+						class="select-bordered select select-sm"
 						aria-label="Swap character for this session"
 						value={mySeatedChar.id}
 						disabled={busy}

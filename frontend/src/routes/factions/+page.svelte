@@ -170,7 +170,7 @@
 	</PageHeader>
 
 	{#if isAdmin && showCreateForm}
-		<div class="panel border-primary/35 mb-6 p-5">
+		<div class="panel mb-6 border-primary/35 p-5">
 			<h2 class="section-label mb-3">New Faction</h2>
 			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 				<div>
@@ -180,7 +180,7 @@
 						type="text"
 						bind:value={createName}
 						placeholder="e.g. The Guildhall"
-						class="input input-sm input-bordered w-full"
+						class="input-bordered input w-full input-sm"
 					/>
 				</div>
 				<div>
@@ -195,7 +195,7 @@
 							id="faction-color"
 							type="text"
 							bind:value={createColor}
-							class="input input-sm input-bordered flex-1 font-mono"
+							class="input-bordered input flex-1 font-mono input-sm"
 							placeholder="#6b7280"
 						/>
 					</div>
@@ -209,7 +209,7 @@
 						type="text"
 						bind:value={createDescription}
 						placeholder="One-line summary"
-						class="input input-sm input-bordered w-full"
+						class="input-bordered input w-full input-sm"
 					/>
 				</div>
 			</div>
@@ -231,9 +231,7 @@
 	{#if loading}
 		<LoadingSpinner size="lg" />
 	{:else if reputations.length === 0}
-		<div class="panel p-12 text-center text-sm text-base-content/60">
-			No factions recorded yet.
-		</div>
+		<div class="panel p-12 text-center text-sm text-base-content/60">No factions recorded yet.</div>
 	{:else}
 		<div class="space-y-4">
 			{#each reputations as rep (rep.id)}
@@ -275,7 +273,7 @@
 									Adjust
 								</button>
 								<button
-									class="btn btn-ghost btn-xs text-error"
+									class="btn btn-ghost text-error btn-xs"
 									aria-label="Delete {rep.faction_name}"
 									on:click={() => {
 										confirmDeleteFor = rep.faction_name;
@@ -295,7 +293,9 @@
 					</div>
 
 					{#if isAdmin && showAdjustFor === rep.faction_name}
-						<div class="mt-3 grid grid-cols-1 gap-2 border-t border-base-content/10 pt-3 sm:grid-cols-3">
+						<div
+							class="mt-3 grid grid-cols-1 gap-2 border-t border-base-content/10 pt-3 sm:grid-cols-3"
+						>
 							<div class="flex items-center gap-2">
 								<label for="adj-delta-{rep.id}" class="w-14 shrink-0 text-xs text-base-content/65">
 									Delta
@@ -306,7 +306,7 @@
 									min="-10"
 									max="10"
 									bind:value={adjustDelta}
-									class="input input-xs input-bordered w-20 stat-num"
+									class="input-bordered stat-num input w-20 input-xs"
 								/>
 							</div>
 							<div class="flex items-center gap-2 sm:col-span-2">
@@ -318,10 +318,10 @@
 									type="text"
 									bind:value={adjustDescription}
 									placeholder="What happened?"
-									class="input input-xs input-bordered flex-1"
+									class="input-bordered input flex-1 input-xs"
 								/>
 								<button
-									class="btn btn-primary btn-xs shrink-0"
+									class="btn shrink-0 btn-primary btn-xs"
 									disabled={!!adjusting || !adjustDescription.trim()}
 									on:click={() => submitAdjust(rep.faction_name)}
 								>
@@ -355,14 +355,14 @@
 							{#each rep.events as event}
 								<div class="flex items-baseline gap-2 text-xs">
 									<span
-										class="w-7 shrink-0 text-right font-semibold stat-num {event.delta > 0
+										class="stat-num w-7 shrink-0 text-right font-semibold {event.delta > 0
 											? 'text-success'
 											: 'text-error'}"
 									>
 										{event.delta > 0 ? '+' : ''}{event.delta}
 									</span>
 									<span class="flex-1 text-base-content/75">{event.description}</span>
-									<span class="shrink-0 text-base-content/45 stat-num">
+									<span class="stat-num shrink-0 text-base-content/45">
 										{formatDate(event.created_at)}
 									</span>
 								</div>

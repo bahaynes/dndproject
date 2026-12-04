@@ -59,11 +59,11 @@
 		subtitle="All registered adventurers in this campaign, their 5e level, XP, and status."
 	>
 		<div slot="actions" class="flex items-center gap-3">
-			<span class="text-xs text-base-content/60 stat-num">
+			<span class="stat-num text-xs text-base-content/60">
 				{roster.length} adventurer{roster.length !== 1 ? 's' : ''}
 			</span>
 			<select
-				class="select select-bordered select-sm"
+				class="select-bordered select select-sm"
 				bind:value={statusFilter}
 				on:change={loadRoster}
 				aria-label="Filter roster by status"
@@ -78,9 +78,7 @@
 	{#if loading}
 		<LoadingSpinner size="lg" />
 	{:else if sorted.length === 0}
-		<div class="panel p-10 text-center text-sm text-base-content/60">
-			No adventurers found.
-		</div>
+		<div class="panel p-10 text-center text-sm text-base-content/60">No adventurers found.</div>
 	{:else}
 		<div class="panel overflow-x-auto">
 			<table class="table table-sm">
@@ -92,13 +90,22 @@
 						<th class="cursor-pointer hover:text-primary" on:click={() => toggleSort('class_name')}>
 							Class {sortKey === 'class_name' ? (sortAsc ? '↑' : '↓') : ''}
 						</th>
-						<th class="cursor-pointer text-center hover:text-primary" on:click={() => toggleSort('level')}>
+						<th
+							class="cursor-pointer text-center hover:text-primary"
+							on:click={() => toggleSort('level')}
+						>
 							Lvl {sortKey === 'level' ? (sortAsc ? '↑' : '↓') : ''}
 						</th>
-						<th class="cursor-pointer text-right hover:text-primary" on:click={() => toggleSort('xp')}>
+						<th
+							class="cursor-pointer text-right hover:text-primary"
+							on:click={() => toggleSort('xp')}
+						>
 							XP {sortKey === 'xp' ? (sortAsc ? '↑' : '↓') : ''}
 						</th>
-						<th class="cursor-pointer hover:text-primary" on:click={() => toggleSort('owner_username')}>
+						<th
+							class="cursor-pointer hover:text-primary"
+							on:click={() => toggleSort('owner_username')}
+						>
 							Player {sortKey === 'owner_username' ? (sortAsc ? '↑' : '↓') : ''}
 						</th>
 						<th class="cursor-pointer hover:text-primary" on:click={() => toggleSort('status')}>
@@ -115,15 +122,21 @@
 				</thead>
 				<tbody>
 					{#each sorted as char}
-						<tr class="border-b border-base-content/5 hover:bg-base-300/30 {char.status === 'Dead' ? 'opacity-60' : ''}">
+						<tr
+							class="border-b border-base-content/5 hover:bg-base-300/30 {char.status === 'Dead'
+								? 'opacity-60'
+								: ''}"
+						>
 							<td class="font-medium text-base-content">{char.name}</td>
 							<td class="text-base-content/70">{char.class_name ?? '—'}</td>
-							<td class="text-center stat-num">{char.level}</td>
-							<td class="text-right text-base-content/75 stat-num">{(char.xp ?? 0).toLocaleString()}</td>
+							<td class="stat-num text-center">{char.level}</td>
+							<td class="stat-num text-right text-base-content/75"
+								>{(char.xp ?? 0).toLocaleString()}</td
+							>
 							<td class="text-base-content/70">{char.owner_username ?? '—'}</td>
 							<td><span class="badge badge-xs {statusBadge(char.status)}">{char.status}</span></td>
-							<td class="text-center stat-num">{char.missions_completed}</td>
-							<td class="text-xs text-base-content/55 stat-num">
+							<td class="stat-num text-center">{char.missions_completed}</td>
+							<td class="stat-num text-xs text-base-content/55">
 								{char.status === 'Dead' ? formatDate(char.date_of_death) : '—'}
 							</td>
 						</tr>

@@ -47,7 +47,16 @@ const sessionWithHexAndMission = {
 			mission_id: 9,
 			proposed_by_id: 2,
 			status: 'proposed',
-			mission: { id: 9, name: 'Iron Keep', status: 'Available', cooldown_days: 7, is_retired: false, is_discoverable: true, rewards: [{ id: 1, gold: 100, xp: 450, is_hidden: false }], players: [] },
+			mission: {
+				id: 9,
+				name: 'Iron Keep',
+				status: 'Available',
+				cooldown_days: 7,
+				is_retired: false,
+				is_discoverable: true,
+				rewards: [{ id: 1, gold: 100, xp: 450, is_hidden: false }],
+				players: []
+			},
 			backers: [{ id: 7, name: 'Cassia', owner_id: 2 }]
 		}
 	]
@@ -64,7 +73,16 @@ describe('Admin Sessions Page', () => {
 			if (path === '/sessions/') return Promise.resolve([sessionWithHexAndMission]);
 			if (path === '/missions/')
 				return Promise.resolve([
-					{ id: 9, name: 'Iron Keep', status: 'Available', cooldown_days: 7, is_retired: false, is_discoverable: true, rewards: [{ id: 1, gold: 100, xp: 450, is_hidden: false }], players: [] }
+					{
+						id: 9,
+						name: 'Iron Keep',
+						status: 'Available',
+						cooldown_days: 7,
+						is_retired: false,
+						is_discoverable: true,
+						rewards: [{ id: 1, gold: 100, xp: 450, is_hidden: false }],
+						players: []
+					}
 				]);
 			if (path === '/maps/') return Promise.resolve([]);
 			return Promise.resolve({});

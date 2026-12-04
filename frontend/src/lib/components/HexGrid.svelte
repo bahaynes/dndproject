@@ -23,7 +23,8 @@
 	export let showLegend: boolean = true;
 	export let adminMode: boolean = false;
 	export let baseLayerUrl: string | null = null;
-	export let layerBounds: { min_x: number; min_y: number; max_x: number; max_y: number } | null = null;
+	export let layerBounds: { min_x: number; min_y: number; max_x: number; max_y: number } | null =
+		null;
 	export let showDangerTiers: boolean = false;
 	export let routes: MapRoute[] = [];
 	export let activeDraftRoute: MapRoute | null = null;
@@ -50,7 +51,10 @@
 		return segments;
 	}
 
-	const ROUTE_STYLES: Record<string, { stroke: string; width: number; dash?: string; casing?: string }> = {
+	const ROUTE_STYLES: Record<
+		string,
+		{ stroke: string; width: number; dash?: string; casing?: string }
+	> = {
 		road: { stroke: '#e2c07d', width: 3.2, casing: 'rgba(20, 16, 12, 0.8)' },
 		trail: { stroke: '#c8a97e', width: 2, dash: '5 5' },
 		sea_lane: { stroke: '#38bdf8', width: 2.5, dash: '8 6' },
@@ -270,7 +274,7 @@
 </script>
 
 <div
-	class="border-base-300 bg-base-100 relative h-full w-full overflow-hidden rounded-xl border shadow-inner"
+	class="relative h-full w-full overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-inner"
 >
 	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
 	<svg
@@ -412,14 +416,16 @@
 		{/if}
 	</svg>
 
-	<div class="absolute bottom-4 right-4 flex items-center gap-1.5">
-		<div class="bg-base-300/80 pointer-events-none hidden rounded px-2 py-1 text-xs opacity-60 sm:block">
+	<div class="absolute right-4 bottom-4 flex items-center gap-1.5">
+		<div
+			class="pointer-events-none hidden rounded bg-base-300/80 px-2 py-1 text-xs opacity-60 sm:block"
+		>
 			Scroll to Zoom • Drag to Pan
 		</div>
-		<div class="join border-base-content/10 bg-base-100/90 border shadow backdrop-blur">
+		<div class="join border border-base-content/10 bg-base-100/90 shadow backdrop-blur">
 			<button
 				type="button"
-				class="btn btn-xs btn-ghost join-item"
+				class="btn join-item btn-ghost btn-xs"
 				title="Zoom In"
 				aria-label="Zoom in"
 				on:click={() => zoomByCenter(0.8)}
@@ -428,7 +434,7 @@
 			</button>
 			<button
 				type="button"
-				class="btn btn-xs btn-ghost join-item"
+				class="btn join-item btn-ghost btn-xs"
 				title="Zoom Out"
 				aria-label="Zoom out"
 				on:click={() => zoomByCenter(1.25)}
@@ -437,7 +443,7 @@
 			</button>
 			<button
 				type="button"
-				class="btn btn-xs btn-ghost join-item"
+				class="btn join-item btn-ghost btn-xs"
 				title="Reset / Fit Map"
 				aria-label="Fit map to view"
 				on:click={resetView}
@@ -449,9 +455,9 @@
 
 	{#if showLegend}
 		<div
-			class="bg-base-100/90 border-base-content/10 pointer-events-none absolute bottom-4 left-4 rounded-lg border p-3 text-xs shadow backdrop-blur"
+			class="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-base-content/10 bg-base-100/90 p-3 text-xs shadow backdrop-blur"
 		>
-			<div class="mb-2 font-bold uppercase opacity-50 tracking-widest">Legend</div>
+			<div class="mb-2 font-bold tracking-widest uppercase opacity-50">Legend</div>
 			<div class="flex flex-col gap-1">
 				{#each legendFactions as faction}
 					<div class="flex items-center gap-2">
@@ -462,7 +468,11 @@
 						<span>{faction}</span>
 					</div>
 				{/each}
-				<div class="{legendFactions.length ? 'mt-1 border-t border-base-content/10 pt-1 ' : ''}flex flex-col gap-1 opacity-70">
+				<div
+					class="{legendFactions.length
+						? 'mt-1 border-t border-base-content/10 pt-1 '
+						: ''}flex flex-col gap-1 opacity-70"
+				>
 					<span>⚑ Claimed &amp; Developed (0.5h)</span>
 					<span>≡ Friendly Controlled (1h)</span>
 					<span>⚔ Contested (3h)</span>

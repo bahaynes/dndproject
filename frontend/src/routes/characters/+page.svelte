@@ -142,13 +142,17 @@
 		title="My Characters"
 		subtitle="Manage your adventurers, 5e progression, external character sheets, and equipment."
 	>
-		<button slot="actions" class="btn btn-primary btn-sm" on:click={() => (isCreating = !isCreating)}>
+		<button
+			slot="actions"
+			class="btn btn-primary btn-sm"
+			on:click={() => (isCreating = !isCreating)}
+		>
 			{isCreating ? 'Cancel' : '+ New Character'}
 		</button>
 	</PageHeader>
 
 	{#if error}
-		<div class="alert alert-error mb-6 text-sm">{error}</div>
+		<div class="mb-6 alert text-sm alert-error">{error}</div>
 	{/if}
 
 	{#if loading}
@@ -156,25 +160,27 @@
 	{:else}
 		<div class="flex flex-col gap-6 lg:flex-row">
 			<!-- Left Sidebar: Character Selector -->
-			<aside class="w-full space-y-3 lg:w-64 shrink-0">
+			<aside class="w-full shrink-0 space-y-3 lg:w-64">
 				{#if isCreating}
-					<div class="panel border-primary/40 p-4 space-y-2.5">
+					<div class="panel space-y-2.5 border-primary/40 p-4">
 						<h2 class="text-sm font-semibold text-base-content">New Adventurer</h2>
 						<input
 							type="text"
 							placeholder="Character Name"
-							class="input input-sm input-bordered w-full"
+							class="input-bordered input w-full input-sm"
 							bind:value={newCharName}
 						/>
 						<textarea
 							placeholder="Brief backstory"
-							class="textarea textarea-sm textarea-bordered w-full"
+							class="textarea-bordered textarea w-full textarea-sm"
 							rows="2"
 							bind:value={newCharDesc}
 						></textarea>
 						<div class="flex gap-2">
-							<button class="btn btn-primary btn-xs flex-1" on:click={createCharacter}>Create</button>
-							<button class="btn btn-ghost btn-xs flex-1" on:click={() => (isCreating = false)}>
+							<button class="btn flex-1 btn-primary btn-xs" on:click={createCharacter}
+								>Create</button
+							>
+							<button class="btn flex-1 btn-ghost btn-xs" on:click={() => (isCreating = false)}>
 								Cancel
 							</button>
 						</div>
@@ -184,7 +190,7 @@
 				{#if characters.length === 0 && !isCreating}
 					<div class="panel p-6 text-center">
 						<p class="text-sm text-base-content/65">No characters yet.</p>
-						<button class="btn btn-primary btn-sm mt-3 w-full" on:click={() => (isCreating = true)}>
+						<button class="btn mt-3 w-full btn-primary btn-sm" on:click={() => (isCreating = true)}>
 							Create First Character
 						</button>
 					</div>
@@ -205,12 +211,13 @@
 								</div>
 								<div class="min-w-0 flex-1">
 									<p class="truncate text-sm font-medium text-base-content">{char.name}</p>
-									<p class="text-xs text-base-content/60 stat-num">
-										Lvl {char.level} {char.class_name || 'Adventurer'}
+									<p class="stat-num text-xs text-base-content/60">
+										Lvl {char.level}
+										{char.class_name || 'Adventurer'}
 									</p>
 								</div>
 								{#if activeCharacterId === char.id}
-									<span class="badge badge-success badge-xs">Active</span>
+									<span class="badge badge-xs badge-success">Active</span>
 								{/if}
 							</button>
 						{/each}
@@ -222,10 +229,12 @@
 			<div class="min-w-0 flex-1 space-y-6">
 				{#if viewCharacter}
 					<section class="panel p-6">
-						<div class="flex flex-col justify-between gap-4 border-b border-base-content/10 pb-5 sm:flex-row sm:items-start">
+						<div
+							class="flex flex-col justify-between gap-4 border-b border-base-content/10 pb-5 sm:flex-row sm:items-start"
+						>
 							<div class="flex items-start gap-4">
 								<div
-									class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-base-300 font-[var(--font-cinzel)] text-2xl font-semibold text-primary"
+									class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-base-300 text-2xl font-[var(--font-cinzel)] font-semibold text-primary"
 								>
 									{viewCharacter.name.charAt(0).toUpperCase()}
 								</div>
@@ -233,14 +242,14 @@
 									{#if isEditing}
 										<input
 											type="text"
-											class="input input-bordered input-sm mb-2 w-full max-w-xs font-semibold"
+											class="input-bordered input mb-2 w-full max-w-xs font-semibold input-sm"
 											bind:value={editName}
 											aria-label="Character Name"
 										/>
 										<div class="flex gap-2">
 											<input
 												type="text"
-												class="input input-bordered input-xs w-36"
+												class="input-bordered input w-36 input-xs"
 												placeholder="Class (e.g. Fighter)"
 												bind:value={editClassName}
 												aria-label="Class"
@@ -248,7 +257,7 @@
 											{#if isAdmin}
 												<input
 													type="number"
-													class="input input-bordered input-xs w-20 stat-num"
+													class="input-bordered stat-num input w-20 input-xs"
 													min="1"
 													max="20"
 													bind:value={editLevel}
@@ -270,7 +279,9 @@
 											</span>
 										</div>
 										<p class="mt-0.5 text-sm text-base-content/65">
-											Level <span class="stat-num font-medium text-base-content">{viewCharacter.level}</span>
+											Level <span class="stat-num font-medium text-base-content"
+												>{viewCharacter.level}</span
+											>
 											{viewCharacter.class_name || 'Adventurer'} ·
 											<span class="stat-num">{viewCharacter.missions_completed}</span> quests completed
 										</p>
@@ -287,7 +298,7 @@
 										Set Active
 									</button>
 								{:else}
-									<span class="badge badge-outline border-success/40 text-success badge-sm">
+									<span class="badge badge-outline border-success/40 badge-sm text-success">
 										Active Character
 									</span>
 								{/if}
@@ -303,18 +314,20 @@
 						<div class="grid grid-cols-1 gap-4 border-b border-base-content/10 py-4 sm:grid-cols-3">
 							<div>
 								<p class="section-label">Gold</p>
-								<p class="mt-1 text-lg font-semibold text-primary stat-num">
+								<p class="stat-num mt-1 text-lg font-semibold text-primary">
 									{viewCharacter.stats?.gold ?? 0} GP
 								</p>
 							</div>
 							<div class="sm:col-span-2">
 								<div class="mb-1 flex justify-between text-xs">
 									<span class="section-label">Experience (5e)</span>
-									<span class="text-base-content/75 stat-num">
-										{xpCurrent.toLocaleString()} {xpNext ? `/ ${xpNext.toLocaleString()} XP` : 'XP (Max)'}
+									<span class="stat-num text-base-content/75">
+										{xpCurrent.toLocaleString()}
+										{xpNext ? `/ ${xpNext.toLocaleString()} XP` : 'XP (Max)'}
 									</span>
 								</div>
-								<progress class="progress progress-primary h-2 w-full" value={xpPct} max="100"></progress>
+								<progress class="progress h-2 w-full progress-primary" value={xpPct} max="100"
+								></progress>
 							</div>
 						</div>
 
@@ -322,24 +335,30 @@
 						{#if isEditing}
 							<div class="mt-4 space-y-3">
 								<div>
-									<label for="edit-backstory" class="mb-1 block text-xs font-medium text-base-content/70">
+									<label
+										for="edit-backstory"
+										class="mb-1 block text-xs font-medium text-base-content/70"
+									>
 										Backstory &amp; Notes
 									</label>
 									<textarea
 										id="edit-backstory"
-										class="textarea textarea-bordered w-full text-sm"
+										class="textarea-bordered textarea w-full text-sm"
 										rows="4"
 										bind:value={editDescription}
 									></textarea>
 								</div>
 								<div>
-									<label for="edit-sheet-url" class="mb-1 block text-xs font-medium text-base-content/70">
+									<label
+										for="edit-sheet-url"
+										class="mb-1 block text-xs font-medium text-base-content/70"
+									>
 										External Character Sheet URL (D&amp;D Beyond, Foundry, etc.)
 									</label>
 									<input
 										id="edit-sheet-url"
 										type="url"
-										class="input input-bordered input-sm w-full"
+										class="input-bordered input w-full input-sm"
 										placeholder="https://..."
 										bind:value={editCharacterSheetUrl}
 									/>
@@ -354,12 +373,14 @@
 									>
 										Cancel
 									</button>
-									<button class="btn btn-primary btn-sm" on:click={handleUpdate}>Save Changes</button>
+									<button class="btn btn-primary btn-sm" on:click={handleUpdate}
+										>Save Changes</button
+									>
 								</div>
 							</div>
 						{:else}
 							<div class="mt-4 space-y-3">
-								<p class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">
+								<p class="text-sm leading-relaxed whitespace-pre-wrap text-base-content/80">
 									{viewCharacter.description || 'No backstory provided.'}
 								</p>
 								{#if safeSheetUrl}
@@ -368,7 +389,7 @@
 											href={safeSheetUrl}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="btn btn-outline btn-xs border-primary/40 text-primary"
+											class="btn border-primary/40 btn-outline text-primary btn-xs"
 										>
 											Open External Character Sheet →
 										</a>
@@ -387,15 +408,13 @@
 									Items acquired from quests or the Quartermaster Store.
 								</p>
 							</div>
-							<a href="/store" class="btn btn-outline btn-xs border-primary/40 text-primary">
+							<a href="/store" class="btn border-primary/40 btn-outline text-primary btn-xs">
 								Visit Store →
 							</a>
 						</div>
 
 						{#if !viewCharacter.inventory || viewCharacter.inventory.length === 0}
-							<p class="py-4 text-center text-sm text-base-content/50">
-								No items in inventory.
-							</p>
+							<p class="py-4 text-center text-sm text-base-content/50">No items in inventory.</p>
 						{:else}
 							<div class="overflow-x-auto">
 								<table class="table table-sm">
@@ -414,10 +433,10 @@
 												<td class="text-xs text-base-content/65">
 													{invItem.item.description || '—'}
 												</td>
-												<td class="text-right stat-num">{invItem.quantity}</td>
+												<td class="stat-num text-right">{invItem.quantity}</td>
 												<td class="text-right">
 													<button
-														class="btn btn-ghost btn-xs text-error"
+														class="btn btn-ghost text-error btn-xs"
 														on:click={() => removeInventoryItem(invItem)}
 													>
 														Remove

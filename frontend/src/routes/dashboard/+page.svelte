@@ -12,7 +12,13 @@
 	let upcomingSessions: GameSessionWithPlayers[] = [];
 	let pendingRecapSession: GameSessionWithPlayers | null = null;
 	let availableMissions: Mission[] = [];
-	let discoveredHexes: { id: number; q: number; r: number; terrain: string; linked_location_name?: string }[] = [];
+	let discoveredHexes: {
+		id: number;
+		q: number;
+		r: number;
+		terrain: string;
+		linked_location_name?: string;
+	}[] = [];
 	let myCharacters: Character[] = [];
 	let loading = true;
 	let actionError: string | null = null;
@@ -85,7 +91,9 @@
 		pendingRecapSession = completedMine[0] ?? null;
 
 		availableMissions = (missions ?? []).filter((m: Mission) => !m.is_retired && m.is_discoverable);
-		discoveredHexes = (maps ?? []).flatMap((m: any) => (m.hexes ?? []).filter((h: any) => h.is_discovered));
+		discoveredHexes = (maps ?? []).flatMap((m: any) =>
+			(m.hexes ?? []).filter((h: any) => h.is_discovered)
+		);
 		loading = false;
 	}
 
@@ -124,7 +132,7 @@
 
 {#if loading}
 	<div class="flex justify-center py-32">
-		<span class="loading loading-spinner loading-lg text-primary"></span>
+		<span class="loading loading-lg loading-spinner text-primary"></span>
 	</div>
 {:else if user}
 	<!-- Campaign & Character Status Header -->
@@ -136,7 +144,7 @@
 						<p class="section-label mb-1">Active Adventurer · {campaign?.name ?? 'Campaign'}</p>
 						<div class="flex flex-wrap items-baseline gap-3">
 							<h1 class="text-2xl font-semibold text-base-content sm:text-3xl">{char.name}</h1>
-							<span class="badge badge-outline badge-sm border-primary/40 text-primary stat-num">
+							<span class="stat-num badge badge-outline border-primary/40 badge-sm text-primary">
 								Level {char.level}
 							</span>
 							{#if char.class_name}
@@ -146,15 +154,18 @@
 
 						<div class="mt-3 flex flex-wrap items-center gap-6">
 							<div class="w-40">
-								<div class="mb-1 flex justify-between text-xs text-base-content/65 stat-num">
+								<div class="stat-num mb-1 flex justify-between text-xs text-base-content/65">
 									<span>{xpCurrent.toLocaleString()} XP</span>
 									<span>{xpNext ? xpNext.toLocaleString() : 'MAX'}</span>
 								</div>
-								<progress class="progress progress-primary h-1.5 w-full" value={xpPct} max="100"></progress>
+								<progress class="progress h-1.5 w-full progress-primary" value={xpPct} max="100"
+								></progress>
 							</div>
 							<div class="text-sm">
 								<span class="text-base-content/55">Gold:</span>
-								<span class="ml-1 font-semibold text-primary stat-num">{char.stats?.gold ?? 0} GP</span>
+								<span class="stat-num ml-1 font-semibold text-primary"
+									>{char.stats?.gold ?? 0} GP</span
+								>
 							</div>
 							<a href="/docs" class="text-xs font-medium text-primary hover:underline">
 								How West Marches Works →
@@ -167,7 +178,9 @@
 						<h1 class="text-2xl font-semibold text-base-content sm:text-3xl">
 							{campaign?.name ?? 'West Marches'}
 						</h1>
-						<p class="mt-1 text-sm text-base-content/65">Create or activate a character to claim a seat.</p>
+						<p class="mt-1 text-sm text-base-content/65">
+							Create or activate a character to claim a seat.
+						</p>
 						<div class="mt-3 flex items-center gap-3">
 							<button class="btn btn-primary btn-sm" on:click={() => (showCreateCharModal = true)}>
 								Create Character
@@ -184,11 +197,17 @@
 						<p class="section-label mb-1">Campaign Bulletin</p>
 						<p class="text-sm text-base-content/85">{bulletin.motd}</p>
 						{#if campaignPageSlug}
-							<a href="/c/{campaignPageSlug}" class="mt-2 inline-block text-xs text-primary hover:underline">Campaign page &amp; how to start →</a>
+							<a
+								href="/c/{campaignPageSlug}"
+								class="mt-2 inline-block text-xs text-primary hover:underline"
+								>Campaign page &amp; how to start →</a
+							>
 						{/if}
 					</div>
 				{:else if campaignPageSlug}
-					<a href="/c/{campaignPageSlug}" class="text-xs text-primary hover:underline">Campaign page &amp; how to start →</a>
+					<a href="/c/{campaignPageSlug}" class="text-xs text-primary hover:underline"
+						>Campaign page &amp; how to start →</a
+					>
 				{/if}
 			</div>
 		</div>
@@ -196,11 +215,13 @@
 
 	<div class="page-container space-y-8">
 		{#if actionError}
-			<div class="alert alert-error text-sm">{actionError}</div>
+			<div class="alert text-sm alert-error">{actionError}</div>
 		{/if}
 
 		{#if pendingRecapSession}
-			<div class="panel flex flex-wrap items-center justify-between gap-4 border-primary/30 bg-primary/5 px-5 py-3.5">
+			<div
+				class="panel flex flex-wrap items-center justify-between gap-4 border-primary/30 bg-primary/5 px-5 py-3.5"
+			>
 				<div>
 					<p class="section-label text-primary">Last Session Recap</p>
 					<p class="text-sm text-base-content/85">
@@ -220,13 +241,19 @@
 						Claim a seat for an upcoming session, then vote on a quest or hex—or decide night-of.
 					</p>
 				</div>
-				<a href="/sessions" class="text-xs font-medium text-primary hover:underline">Full schedule →</a>
+				<a href="/sessions" class="text-xs font-medium text-primary hover:underline"
+					>Full schedule →</a
+				>
 			</div>
 
 			{#if upcomingSessions.length === 0}
 				<div class="panel p-10 text-center">
 					<p class="text-sm text-base-content/65">No upcoming sessions posted yet.</p>
-					<p class="mt-1 text-xs text-base-content/45">Check back soon or browse <a href="/missions" class="text-primary hover:underline">Available Quests</a>.</p>
+					<p class="mt-1 text-xs text-base-content/45">
+						Check back soon or browse <a href="/missions" class="text-primary hover:underline"
+							>Available Quests</a
+						>.
+					</p>
 				</div>
 			{:else}
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -248,26 +275,64 @@
 {/if}
 
 <!-- First-Run Character Onboarding Modal -->
-<Modal show={showCreateCharModal} title="Create Your Adventurer" onClose={() => (showCreateCharModal = false)}>
+<Modal
+	show={showCreateCharModal}
+	title="Create Your Adventurer"
+	onClose={() => (showCreateCharModal = false)}
+>
 	<form on:submit|preventDefault={handleCreateFirstCharacter} class="space-y-4">
 		<p class="text-xs text-base-content/70">
-			Welcome to {campaign?.name ?? 'the campaign'}! Create your character to claim a seat at the table.
+			Welcome to {campaign?.name ?? 'the campaign'}! Create your character to claim a seat at the
+			table.
 		</p>
 		<div>
-			<label for="onboard-name" class="mb-1 block text-xs font-medium text-base-content/75">Character Name *</label>
-			<input id="onboard-name" type="text" class="input input-bordered w-full" placeholder="e.g. Lyra Vance" bind:value={newName} required />
+			<label for="onboard-name" class="mb-1 block text-xs font-medium text-base-content/75"
+				>Character Name *</label
+			>
+			<input
+				id="onboard-name"
+				type="text"
+				class="input-bordered input w-full"
+				placeholder="e.g. Lyra Vance"
+				bind:value={newName}
+				required
+			/>
 		</div>
 		<div>
-			<label for="onboard-class" class="mb-1 block text-xs font-medium text-base-content/75">Class</label>
-			<input id="onboard-class" type="text" class="input input-bordered w-full" placeholder="e.g. Rogue, Cleric" bind:value={newClass} />
+			<label for="onboard-class" class="mb-1 block text-xs font-medium text-base-content/75"
+				>Class</label
+			>
+			<input
+				id="onboard-class"
+				type="text"
+				class="input-bordered input w-full"
+				placeholder="e.g. Rogue, Cleric"
+				bind:value={newClass}
+			/>
 		</div>
 		<div>
-			<label for="onboard-sheet" class="mb-1 block text-xs font-medium text-base-content/75">Character Sheet URL</label>
-			<input id="onboard-sheet" type="url" class="input input-bordered w-full" placeholder="D&D Beyond or Foundry link" bind:value={newSheetUrl} />
+			<label for="onboard-sheet" class="mb-1 block text-xs font-medium text-base-content/75"
+				>Character Sheet URL</label
+			>
+			<input
+				id="onboard-sheet"
+				type="url"
+				class="input-bordered input w-full"
+				placeholder="D&D Beyond or Foundry link"
+				bind:value={newSheetUrl}
+			/>
 		</div>
 		<div class="flex justify-end gap-2 pt-2">
-			<button type="button" class="btn btn-ghost btn-sm" on:click={() => (showCreateCharModal = false)}>Later</button>
-			<button type="submit" class="btn btn-primary btn-sm" disabled={creatingChar || !newName.trim()}>
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm"
+				on:click={() => (showCreateCharModal = false)}>Later</button
+			>
+			<button
+				type="submit"
+				class="btn btn-primary btn-sm"
+				disabled={creatingChar || !newName.trim()}
+			>
 				{creatingChar ? 'Creating...' : 'Join Campaign'}
 			</button>
 		</div>

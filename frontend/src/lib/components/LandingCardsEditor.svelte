@@ -286,7 +286,7 @@
 											aria-label="Gold funded"
 											type="number"
 											min="0"
-											class="input-bordered input input-sm w-full"
+											class="input-bordered input w-full input-sm"
 											placeholder="Funded gp"
 											bind:value={drafts[card.id].funded_gp}
 										/>
@@ -294,7 +294,7 @@
 											aria-label="Gold goal"
 											type="number"
 											min="1"
-											class="input-bordered input input-sm w-full"
+											class="input-bordered input w-full input-sm"
 											placeholder="Goal gp"
 											bind:value={drafts[card.id].goal_gp}
 										/>
@@ -314,7 +314,7 @@
 							<div class="flex flex-wrap items-center gap-2">
 								<button
 									type="button"
-									class="btn btn-xs btn-primary"
+									class="btn btn-primary btn-xs"
 									disabled={busy[card.id]}
 									on:click={() => saveCard(card.id)}>Save</button
 								>
@@ -328,7 +328,7 @@
 								/>
 								<button
 									type="button"
-									class="btn btn-xs btn-secondary"
+									class="btn btn-secondary btn-xs"
 									disabled={busy[card.id] || !files[card.id]}
 									on:click={() => uploadImage(card.id)}>Upload</button
 								>
@@ -342,7 +342,7 @@
 								{/if}
 								<button
 									type="button"
-									class="btn ml-auto btn-outline btn-xs btn-error"
+									class="btn ml-auto btn-outline btn-error btn-xs"
 									disabled={busy[card.id]}
 									on:click={() => deleteCard(card.id)}>Delete card</button
 								>
@@ -371,7 +371,7 @@
 			</select>
 			<input
 				aria-label="New card title"
-				class="input-bordered input input-sm min-w-[200px] flex-1"
+				class="input-bordered input min-w-[200px] flex-1 input-sm"
 				maxlength="120"
 				placeholder="Title (e.g. Bramwell, Highspire)"
 				bind:value={newCard.title}
@@ -381,7 +381,7 @@
 					aria-label="New project gold goal"
 					type="number"
 					min="1"
-					class="input-bordered input input-sm w-28"
+					class="input-bordered input w-28 input-sm"
 					placeholder="Goal gp"
 					bind:value={newCard.goal_gp}
 				/>
@@ -398,7 +398,7 @@
 			{/if}
 			<button
 				type="button"
-				class="btn btn-sm btn-secondary"
+				class="btn btn-secondary btn-sm"
 				disabled={creating}
 				on:click={createCard}
 			>

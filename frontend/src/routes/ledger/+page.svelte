@@ -74,7 +74,7 @@
 	>
 		<div slot="actions" class="flex items-center gap-2">
 			<select
-				class="select select-bordered select-sm"
+				class="select-bordered select select-sm"
 				bind:value={filterType}
 				on:change={applyFilter}
 				aria-label="Filter ledger by event type"
@@ -91,9 +91,7 @@
 	{#if loading}
 		<LoadingSpinner size="lg" />
 	{:else if entries.length === 0}
-		<div class="panel p-10 text-center text-sm text-base-content/60">
-			No ledger entries found.
-		</div>
+		<div class="panel p-10 text-center text-sm text-base-content/60">No ledger entries found.</div>
 	{:else}
 		<div class="panel overflow-x-auto">
 			<table class="table table-sm">
@@ -107,7 +105,7 @@
 				<tbody>
 					{#each entries as entry}
 						<tr class="border-b border-base-content/5 hover:bg-base-300/30">
-							<td class="whitespace-nowrap text-xs text-base-content/60 stat-num">
+							<td class="stat-num text-xs whitespace-nowrap text-base-content/60">
 								{formatDate(entry.created_at)}
 							</td>
 							<td>
@@ -127,7 +125,11 @@
 				← Prev
 			</button>
 			<span class="stat-num">Showing {offset + 1}–{offset + entries.length}</span>
-			<button class="btn btn-ghost btn-xs" on:click={nextPage} disabled={entries.length < PAGE_SIZE}>
+			<button
+				class="btn btn-ghost btn-xs"
+				on:click={nextPage}
+				disabled={entries.length < PAGE_SIZE}
+			>
 				Next →
 			</button>
 		</div>

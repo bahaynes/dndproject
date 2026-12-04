@@ -81,7 +81,14 @@
 		{/if}
 		<!-- A real form with a password field, so the browser's password manager can save it -->
 		<form on:submit|preventDefault={() => handleDevLogin(devRole)}>
-			<input type="text" name="username" autocomplete="username" value="dev-login" readonly hidden />
+			<input
+				type="text"
+				name="username"
+				autocomplete="username"
+				value="dev-login"
+				readonly
+				hidden
+			/>
 			<label class="mb-3 block text-left">
 				<span class="sr-only">Dev login secret</span>
 				<input
@@ -90,7 +97,7 @@
 					autocomplete="current-password"
 					placeholder="Dev login secret"
 					bind:value={devSecret}
-					class="input-bordered input input-sm w-full"
+					class="input-bordered input w-full input-sm"
 				/>
 			</label>
 			<div class="grid grid-cols-2 gap-3">
@@ -106,7 +113,7 @@
 					type="submit"
 					disabled={devLoading || !devSecret}
 					on:click={() => (devRole = 'admin')}
-					class="btn btn-outline btn-sm btn-secondary"
+					class="btn btn-outline btn-secondary btn-sm"
 				>
 					Dev DM (Admin)
 				</button>

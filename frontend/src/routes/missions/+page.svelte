@@ -104,14 +104,22 @@
 		subtitle="Browse active contracts and propose them for an upcoming session slot."
 	>
 		<div slot="actions" class="flex flex-wrap items-center gap-2">
-			<select class="select select-bordered select-sm" bind:value={statusFilter} aria-label="Filter by status">
+			<select
+				class="select-bordered select select-sm"
+				bind:value={statusFilter}
+				aria-label="Filter by status"
+			>
 				<option value="">All Statuses</option>
 				<option value="Available">Available</option>
 				<option value="In Progress">In Progress</option>
 				<option value="Completed">Completed</option>
 			</select>
 			{#if tiers.length > 0}
-				<select class="select select-bordered select-sm" bind:value={tierFilter} aria-label="Filter by tier">
+				<select
+					class="select-bordered select select-sm"
+					bind:value={tierFilter}
+					aria-label="Filter by tier"
+				>
 					<option value="">All Tiers</option>
 					{#each tiers as t}
 						<option value={t}>{t}</option>
@@ -123,17 +131,19 @@
 	</PageHeader>
 
 	{#if error}
-		<div class="alert alert-error mb-6 text-sm">{error}</div>
+		<div class="mb-6 alert text-sm alert-error">{error}</div>
 	{/if}
 	{#if successMessage}
-		<div class="alert alert-success mb-6 text-sm">{successMessage}</div>
+		<div class="mb-6 alert text-sm alert-success">{successMessage}</div>
 	{/if}
 
 	{#if loading}
 		<LoadingSpinner size="lg" />
 	{:else if filteredMissions.length === 0}
 		<div class="panel p-12 text-center">
-			<p class="text-base font-medium text-base-content/75">No quests match your current filters.</p>
+			<p class="text-base font-medium text-base-content/75">
+				No quests match your current filters.
+			</p>
 			<p class="mt-1 text-sm text-base-content/50">Check back after the DM posts new bounties.</p>
 		</div>
 	{:else}
@@ -147,7 +157,7 @@
 					<div class="mb-3 flex items-start justify-between gap-2">
 						<h2 class="text-base font-semibold text-base-content">{mission.name}</h2>
 						<span
-							class="badge badge-sm shrink-0 {mission.status === 'Available'
+							class="badge shrink-0 badge-sm {mission.status === 'Available'
 								? 'badge-success'
 								: mission.status === 'Completed'
 									? 'badge-ghost'
@@ -159,17 +169,23 @@
 
 					<div class="mb-3 flex flex-wrap gap-1.5 text-xs">
 						{#if mission.tier}
-							<span class="rounded bg-base-300 px-2 py-0.5 text-base-content/80">{mission.tier}</span>
+							<span class="rounded bg-base-300 px-2 py-0.5 text-base-content/80"
+								>{mission.tier}</span
+							>
 						{/if}
 						{#if mission.region}
-							<span class="rounded bg-base-300 px-2 py-0.5 text-base-content/65">{mission.region}</span>
+							<span class="rounded bg-base-300 px-2 py-0.5 text-base-content/65"
+								>{mission.region}</span
+							>
 						{/if}
 						{#if cooling}
 							<span class="rounded bg-warning/15 px-2 py-0.5 text-warning">Cooldown</span>
 						{/if}
 					</div>
 
-					<div class="prose prose-sm mb-4 line-clamp-4 flex-1 max-w-none text-xs text-base-content/75">
+					<div
+						class="prose prose-sm mb-4 line-clamp-4 max-w-none flex-1 text-xs text-base-content/75"
+					>
 						<MarkdownRenderer content={mission.description || 'No briefing provided.'} />
 					</div>
 
@@ -177,12 +193,14 @@
 						<div class="mb-3 flex flex-wrap items-center gap-2 text-xs">
 							<span class="section-label">Rewards:</span>
 							{#if gp > 0}
-								<span class="rounded bg-primary/15 px-2 py-0.5 font-medium text-primary stat-num">
+								<span class="stat-num rounded bg-primary/15 px-2 py-0.5 font-medium text-primary">
 									{gp} GP
 								</span>
 							{/if}
 							{#if xp > 0}
-								<span class="rounded bg-secondary/15 px-2 py-0.5 font-medium text-secondary stat-num">
+								<span
+									class="stat-num rounded bg-secondary/15 px-2 py-0.5 font-medium text-secondary"
+								>
 									{xp} XP
 								</span>
 							{/if}
@@ -196,12 +214,12 @@
 
 						{#if mission.status === 'Available'}
 							{#if myCharacterId && !cooling && openSessions.length === 0}
-								<a href="/dashboard" class="btn btn-outline btn-sm w-full">
+								<a href="/dashboard" class="btn w-full btn-outline btn-sm">
 									Join a Session to Propose →
 								</a>
 							{:else}
 								<button
-									class="btn btn-primary btn-sm w-full"
+									class="btn w-full btn-primary btn-sm"
 									disabled={!myCharacterId || cooling}
 									on:click={() => openPropose(mission)}
 								>
@@ -233,13 +251,16 @@
 				Propose <strong class="text-primary">{selectedMission.name}</strong> for an upcoming session slot:
 			</p>
 			<div>
-				<label for="mission-session-select" class="mb-1 block text-xs font-medium text-base-content/70">
+				<label
+					for="mission-session-select"
+					class="mb-1 block text-xs font-medium text-base-content/70"
+				>
 					Open Session Slot
 				</label>
 				<select
 					id="mission-session-select"
 					bind:value={selectedSessionId}
-					class="select select-bordered select-sm w-full"
+					class="select-bordered select w-full select-sm"
 				>
 					{#each openSessions as sess}
 						<option value={sess.id}>
@@ -252,11 +273,7 @@
 	{/if}
 	<div slot="action">
 		<button class="btn btn-ghost btn-sm" on:click={() => (showProposeModal = false)}>Cancel</button>
-		<button
-			class="btn btn-primary btn-sm"
-			disabled={!selectedSessionId}
-			on:click={submitProposal}
-		>
+		<button class="btn btn-primary btn-sm" disabled={!selectedSessionId} on:click={submitProposal}>
 			Submit Proposal
 		</button>
 	</div>

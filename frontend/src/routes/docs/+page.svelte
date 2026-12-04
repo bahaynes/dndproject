@@ -4,7 +4,8 @@
 	import GettingStarted from '$lib/components/GettingStarted.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 
-	let campaignPage: { slug: string; title: string; discord_invite_url?: string | null } | null = null;
+	let campaignPage: { slug: string; title: string; discord_invite_url?: string | null } | null =
+		null;
 	let requested = false;
 	// The Guide doubles as the way back to the campaign's public page once you're signed in.
 	$: if ($auth.isAuthenticated && !requested) {
@@ -25,7 +26,7 @@
 				<a href="/c/{campaignPage.slug}" class="btn btn-outline btn-sm">{campaignPage.title} page</a
 				>
 			{/if}
-			<a href="/dashboard" class="btn btn-sm btn-primary">Back to Dashboard</a>
+			<a href="/dashboard" class="btn btn-primary btn-sm">Back to Dashboard</a>
 		</div>
 	</PageHeader>
 

@@ -53,9 +53,9 @@
 {#if loading}
 	<LoadingSpinner size="lg" />
 {:else if error}
-	<div class="alert alert-error text-sm">{error}</div>
+	<div class="alert text-sm alert-error">{error}</div>
 {:else if locations.length === 0}
-	<div class="panel p-6 text-center space-y-2">
+	<div class="panel space-y-2 p-6 text-center">
 		<p class="text-sm font-medium text-base-content">No town districts configured yet.</p>
 		<p class="text-xs text-base-content/60">
 			A DM can seed a starter world preset in Campaign Settings or import a WorldBundle with
@@ -65,11 +65,11 @@
 {:else}
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 		<!-- Interactive Town Map -->
-		<div class="lg:col-span-7 xl:col-span-8 space-y-3">
+		<div class="space-y-3 lg:col-span-7 xl:col-span-8">
 			<div class="panel overflow-hidden p-3">
 				<svg
 					viewBox="0 0 800 500"
-					class="w-full h-auto rounded-lg bg-base-300/80 border border-base-content/10"
+					class="h-auto w-full rounded-lg border border-base-content/10 bg-base-300/80"
 					role="img"
 					aria-label="Interactive town map of {hub?.name || 'Town'}"
 				>
@@ -210,7 +210,9 @@
 			<div class="flex flex-wrap gap-2">
 				{#each locations as loc, idx}
 					<button
-						class="btn btn-xs {selected?.id === loc.id ? 'btn-primary' : 'btn-outline border-base-content/20'}"
+						class="btn btn-xs {selected?.id === loc.id
+							? 'btn-primary'
+							: 'border-base-content/20 btn-outline'}"
 						on:click={() => (selectedId = loc.id)}
 					>
 						{idx + 1}. {loc.name}
@@ -222,14 +224,14 @@
 		<!-- Selected Location Detail Panel -->
 		<div class="lg:col-span-5 xl:col-span-4">
 			{#if selected}
-				<div class="panel p-5 space-y-4">
+				<div class="panel space-y-4 p-5">
 					<div>
 						{#if selected.role}
-							<span class="badge badge-primary badge-outline badge-xs mb-2">{selected.role}</span>
+							<span class="mb-2 badge badge-outline badge-xs badge-primary">{selected.role}</span>
 						{/if}
 						<h2 class="text-lg font-bold text-base-content">{selected.name}</h2>
 						{#if selected.npc}
-							<p class="text-xs text-base-content/65 mt-0.5">
+							<p class="mt-0.5 text-xs text-base-content/65">
 								Hosted by <strong class="text-base-content/90">{selected.npc}</strong>
 							</p>
 						{/if}
@@ -239,13 +241,13 @@
 
 					{#if selected.services && selected.services.length > 0}
 						<div class="space-y-1.5">
-							<h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/55">
+							<h3 class="text-xs font-semibold tracking-wider text-base-content/55 uppercase">
 								Before You Head Out
 							</h3>
 							<ul class="space-y-1 text-xs text-base-content/80">
 								{#each selected.services as service}
 									<li class="flex items-start gap-2">
-										<span class="text-primary font-bold">•</span>
+										<span class="font-bold text-primary">•</span>
 										<span>{service}</span>
 									</li>
 								{/each}
@@ -254,15 +256,17 @@
 					{/if}
 
 					{#if selected.rumor}
-						<div class="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs space-y-1">
-							<div class="font-semibold uppercase tracking-wider text-warning">Word Around Town</div>
+						<div class="space-y-1 rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs">
+							<div class="font-semibold tracking-wider text-warning uppercase">
+								Word Around Town
+							</div>
 							<p class="leading-relaxed text-base-content/85 italic">"{selected.rumor}"</p>
 						</div>
 					{/if}
 
 					{#if safeLinkPath}
 						<div class="pt-1">
-							<a href={safeLinkPath} class="btn btn-primary btn-sm w-full">
+							<a href={safeLinkPath} class="btn w-full btn-primary btn-sm">
 								{linkLabel(safeLinkPath)}
 							</a>
 						</div>

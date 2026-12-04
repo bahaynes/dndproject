@@ -1,66 +1,77 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
-    import { api } from '$lib/api';
+	import { onMount } from 'svelte';
+	import { api } from '$lib/api';
 
-    interface FactionReputation {
-        id: number;
-        faction_name: string;
-        level: number;
-        color: string | null;
-        description: string | null;
-    }
+	interface FactionReputation {
+		id: number;
+		faction_name: string;
+		level: number;
+		color: string | null;
+		description: string | null;
+	}
 
-    let reputations: FactionReputation[] = [];
-    let loading = true;
+	let reputations: FactionReputation[] = [];
+	let loading = true;
 
-    const LEVEL_LABELS: Record<number, string> = {
-        5: 'Sworn Allies', 4: 'Trusted', 3: 'Friendly', 2: 'Cooperative',
-        1: 'Cautiously Warm', 0: 'Neutral',
-        '-1': 'Wary', '-2': 'Suspicious', '-3': 'Hostile', '-4': 'Enemies', '-5': 'Blood Feud',
-    };
+	const LEVEL_LABELS: Record<number, string> = {
+		5: 'Sworn Allies',
+		4: 'Trusted',
+		3: 'Friendly',
+		2: 'Cooperative',
+		1: 'Cautiously Warm',
+		0: 'Neutral',
+		'-1': 'Wary',
+		'-2': 'Suspicious',
+		'-3': 'Hostile',
+		'-4': 'Enemies',
+		'-5': 'Blood Feud'
+	};
 
-    onMount(async () => {
-        const res = await api('GET', '/factions/').catch(() => []);
-        reputations = Array.isArray(res) ? res : [];
-        loading = false;
-    });
+	onMount(async () => {
+		const res = await api('GET', '/factions/').catch(() => []);
+		reputations = Array.isArray(res) ? res : [];
+		loading = false;
+	});
 
-    function levelClass(level: number): string {
-        if (level >= 3) return 'text-success';
-        if (level >= 1) return 'text-info';
-        if (level === 0) return 'opacity-40';
-        if (level >= -2) return 'text-warning';
-        return 'text-error';
-    }
+	function levelClass(level: number): string {
+		if (level >= 3) return 'text-success';
+		if (level >= 1) return 'text-info';
+		if (level === 0) return 'opacity-40';
+		if (level >= -2) return 'text-warning';
+		return 'text-error';
+	}
 
-    function factionColor(rep: FactionReputation): string {
-        return rep.color ?? '#6b7280';
-    }
+	function factionColor(rep: FactionReputation): string {
+		return rep.color ?? '#6b7280';
+	}
 </script>
 
 <div class="space-y-2">
-    <div class="flex justify-between items-center">
-        <h2 class="text-xs font-bold uppercase tracking-wide opacity-50">Intel / Standing</h2>
-        <a href="/factions" class="text-xs text-primary hover:underline">Full report →</a>
-    </div>
+	<div class="flex items-center justify-between">
+		<h2 class="text-xs font-bold tracking-wide uppercase opacity-50">Intel / Standing</h2>
+		<a href="/factions" class="text-xs text-primary hover:underline">Full report →</a>
+	</div>
 
-    {#if loading}
-        <div class="flex items-center gap-2 opacity-40 text-xs">
-            <span class="loading loading-spinner loading-xs"></span>
-            Loading...
-        </div>
-    {:else if reputations.length === 0}
-        <p class="text-xs opacity-40">No factions on record.</p>
-    {:else}
-        {#each reputations as rep}
-            <div class="flex items-center gap-2 text-sm">
-                <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: {factionColor(rep)}"></span>
-                <span class="flex-1 font-medium truncate">{rep.faction_name}</span>
-                <span class="font-mono text-xs font-bold {levelClass(rep.level)}">
-                    {rep.level > 0 ? '+' : ''}{rep.level}
-                </span>
-                <span class="text-xs opacity-40 hidden sm:inline">{LEVEL_LABELS[rep.level] ?? ''}</span>
-            </div>
-        {/each}
-    {/if}
+	{#if loading}
+		<div class="flex items-center gap-2 text-xs opacity-40">
+			<span class="loading loading-xs loading-spinner"></span>
+			Loading...
+		</div>
+	{:else if reputations.length === 0}
+		<p class="text-xs opacity-40">No factions on record.</p>
+	{:else}
+		{#each reputations as rep}
+			<div class="flex items-center gap-2 text-sm">
+				<span
+					class="h-2 w-2 flex-shrink-0 rounded-full"
+					style="background-color: {factionColor(rep)}"
+				></span>
+				<span class="flex-1 truncate font-medium">{rep.faction_name}</span>
+				<span class="font-mono text-xs font-bold {levelClass(rep.level)}">
+					{rep.level > 0 ? '+' : ''}{rep.level}
+				</span>
+				<span class="hidden text-xs opacity-40 sm:inline">{LEVEL_LABELS[rep.level] ?? ''}</span>
+			</div>
+		{/each}
+	{/if}
 </div>
