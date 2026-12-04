@@ -45,7 +45,7 @@ def is_mission_selectable(mission: models.Mission):
             
     return True, None
 
-def create_mission(db: Session, mission: schemas.MissionCreate, campaign_id: int, foundry_module: str = None):
+def create_mission(db: Session, mission: schemas.MissionCreate, campaign_id: int):
     db_mission = models.Mission(
         name=mission.name,
         description=mission.description,
@@ -57,7 +57,7 @@ def create_mission(db: Session, mission: schemas.MissionCreate, campaign_id: int
         is_retired=mission.is_retired,
         is_discoverable=mission.is_discoverable,
         prerequisite_id=mission.prerequisite_id,
-        foundry_module=foundry_module,
+        foundry_module=mission.foundry_module,
     )
     db.add(db_mission)
     db.flush()
@@ -104,7 +104,9 @@ def update_mission(db: Session, mission: models.Mission, mission_update: schemas
     mission.is_retired = mission_update.is_retired
     mission.is_discoverable = mission_update.is_discoverable
     mission.prerequisite_id = mission_update.prerequisite_id
-    
+    if "foundry_module" in mission_update.model_fields_set:
+        mission.foundry_module = mission_update.foundry_module
+
     # Update rewards (simplest way: delete old, add new)
     db.query(models.MissionReward).filter(models.MissionReward.mission_id == mission.id).delete()
     for reward_in in mission_update.rewards:

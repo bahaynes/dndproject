@@ -1,6 +1,6 @@
 # Plan: MCP server with OAuth
 
-Status: **built on `feat/mcp-server` (2026-11-26); not deployed.** Lifetime numbers and question 6 are still Ben's: both are settings with placeholder defaults (see "As built").
+Status: **built on `feat/mcp-server` (2026-11-26); not deployed.** **Tools replaced 2026-12-03:** see "Tools: the REST API" below; section 6 is history. Lifetime numbers and question 6 are still Ben's: both are settings with placeholder defaults (see "As built").
 
 **Unblocked (2026-11-26):** the privacy policy (#163) and terms of service (#164) pages shipped in #165. The MCP connector sends campaign data to whatever app a GM connects; `/privacy` now discloses this under "Connected apps".
 
@@ -130,6 +130,24 @@ Not exposed: admin import/export, reward distribution, ledger writes, campaign s
 Tools call the existing service functions, not the HTTP routes, so validation and ledger rules apply. They must not query models directly where a service already exists.
 
 **New column:** `missions.foundry_module` (nullable string, e.g. `oneshot-gilded-moth`), shown read-only on the mission page.
+
+### 6b. Tools: the REST API (replaces section 6, 2026-12-03)
+
+The hand-written tools drifted from the API (landing pages had none). FastMCP's `from_fastapi` now
+builds one tool per `/api` route from FastAPI's OpenAPI schema, named after the route function
+(`create_mission`, `update_current_landing_page`). Clients see `search_tools` and `call_tool` and look
+up the rest. New routes become tools with no MCP change.
+
+- **Calls go through the routes in-process as the GM.** An httpx auth hook mints a 60-second campaign
+  token (the same kind `/api/auth` issues, with `"via": "mcp"`), so every route's own auth, validation
+  and campaign scoping apply. The MCP access token still works nowhere but `/api/mcp`.
+- **Scopes by method:** GET needs `board:read`; anything else needs `board:write` (403 step-up at the
+  gate, and checked again in the hook). DELETE tools carry `destructiveHint`.
+- **Excluded:** `/api/auth`, `/api/oauth`, `/api/debug`, `/api/mcp` (login machinery, not features) and
+  multipart uploads (an MCP call can't carry the file).
+- **No MCP-only limits.** The agent can do what the GM can do on the site. Section 6's "not exposed" list
+  and forced-hidden missions are gone; the prerequisite check and `foundry_module` moved into the
+  mission routes, where the site gets them too.
 
 ### 7. Client side
 

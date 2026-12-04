@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+import re
 from typing import Optional, List
 import datetime
 from ..items.schemas import Item
@@ -40,8 +41,22 @@ class MissionBase(BaseModel):
     is_discoverable: bool = True
     prerequisite_id: Optional[int] = None
 
+FOUNDRY_MODULE_RE = re.compile(r"oneshot-[a-z0-9][a-z0-9-]{0,98}")
+
+
 class MissionCreate(MissionBase):
     rewards: List[MissionRewardCreate] = []
+    # The Foundry one-shot that runs this mission. Left out of an update, the link is kept; "" or null clears it.
+    foundry_module: Optional[str] = None
+
+    @field_validator("foundry_module")
+    @classmethod
+    def _module_id(cls, value: Optional[str]) -> Optional[str]:
+        if not value:
+            return None
+        if not FOUNDRY_MODULE_RE.fullmatch(value):
+            raise ValueError("must look like 'oneshot-<slug>' (lowercase letters, digits, hyphens)")
+        return value
 
 class Mission(MissionBase):
     id: int

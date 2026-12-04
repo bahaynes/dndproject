@@ -52,7 +52,7 @@ _settings = get_settings()
 @contextlib.asynccontextmanager
 async def lifespan(_app: FastAPI):
     # The MCP session manager must run for the app's lifetime; a mounted sub-app's lifespan never runs.
-    async with mcp_server.endpoint.run():
+    async with mcp_server.endpoint.run(_app):
         yield
 
 
