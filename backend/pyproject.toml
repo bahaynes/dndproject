@@ -39,7 +39,7 @@ dependencies = [
     "python-multipart==0.0.34",
     "rsa==4.9.1",
     "six==1.17.0",
-    "sqlalchemy==2.0.45",
+    "sqlalchemy==2.1.9",
     "starlette==1.10.0",
     "tenacity==9.2.1",
     "typing-extensions==4.16.0",
