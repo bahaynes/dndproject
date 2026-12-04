@@ -234,6 +234,20 @@ class TestTools:
         assert result["isError"] is True
         assert db_session.query(mission_models.Mission).count() == 0
 
+    def test_calls_pass_the_proxy_secret_check(self, mcp_client, db_session, gm):
+        # Production rejects /api requests without the frontend proxy's secret; in-process calls send it.
+        token, _ = _token(db_session, gm)
+        settings = get_settings()
+        with patch.object(settings, "PROXY_SHARED_SECRET", "proxy-secret-for-test"):
+            assert mcp_client.get("/api/missions/").status_code == 403  # the check is really on
+            # The proxy adds the header to the outer request; client headers are not forwarded inward.
+            mcp_client.headers["X-Proxy-Secret"] = "proxy-secret-for-test"
+            try:
+                result = _call(mcp_client, token, "read_missions")
+            finally:
+                del mcp_client.headers["X-Proxy-Secret"]
+        assert _ok(result) == []
+
     def test_landing_page_settings_via_mcp(self, mcp_client, db_session, gm, campaign):
         token, _ = _token(db_session, gm)
         current = _ok(_call(mcp_client, token, "get_current_landing_page"))
