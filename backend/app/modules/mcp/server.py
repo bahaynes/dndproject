@@ -260,8 +260,9 @@ def create_mission(
             prerequisite_id=prerequisite_id,
             is_discoverable=False,  # forced hidden
             is_retired=False,
+            foundry_module=module_id,
         )
-        mission = mission_service.create_mission(db, payload, campaign_id=campaign_id, foundry_module=module_id)
+        mission = mission_service.create_mission(db, payload, campaign_id=campaign_id)
         logger.info("MCP created mission", extra={"mission_id": mission.id, "campaign_id": campaign_id})
         return _mission_out(mission)
 

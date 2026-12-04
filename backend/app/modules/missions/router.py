@@ -8,12 +8,23 @@ from . import schemas, service as crud
 
 router = APIRouter()
 
+
+def _check_prerequisite(db: Session, prerequisite_id, campaign_id: int, mission_id: int = None):
+    """A prerequisite must be another mission of the same campaign."""
+    if prerequisite_id is None:
+        return
+    if prerequisite_id == mission_id:
+        raise HTTPException(status_code=400, detail="A mission can't be its own prerequisite")
+    if crud.get_mission(db, prerequisite_id, campaign_id=campaign_id) is None:
+        raise HTTPException(status_code=400, detail="Prerequisite mission not found")
+
 @router.post("/", response_model=schemas.Mission, tags=["Missions"])
 def create_mission(
     mission: schemas.MissionCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_admin_user)
 ):
+    _check_prerequisite(db, mission.prerequisite_id, current_user.campaign_id)
     # Pass campaign_id from the current user
     return crud.create_mission(db=db, mission=mission, campaign_id=current_user.campaign_id)
 
@@ -122,4 +133,5 @@ def update_mission(
     mission = crud.get_mission(db, mission_id=mission_id)
     if not mission or mission.campaign_id != current_user.campaign_id:
         raise HTTPException(status_code=404, detail="Mission not found")
+    _check_prerequisite(db, mission_update.prerequisite_id, current_user.campaign_id, mission_id=mission.id)
     return crud.update_mission(db, mission=mission, mission_update=mission_update)
