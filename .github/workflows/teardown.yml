@@ -17,6 +17,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      deployments: write
 
     steps:
       - name: Checkout repository
@@ -56,3 +57,14 @@ jobs:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           branch: preview/pr-${{ github.event.number }}-${{ env.BRANCH_SLUG }}
           api_key: ${{ secrets.NEON_API_KEY }}
+
+      - name: Mark preview deployment inactive
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.issue.number;
+            const deployments = await github.paginate(github.rest.repos.listDeployments, { owner, repo, environment: 'preview' });
+            for (const d of deployments.filter(d => d.payload && d.payload.pr === pr)) {
+              await github.rest.repos.createDeploymentStatus({ owner, repo, deployment_id: d.id, state: 'inactive' });
+            }
