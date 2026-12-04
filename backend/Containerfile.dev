@@ -13,14 +13,14 @@ RUN apt-get update && apt-get install -y \
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
 # Copy project definition files to a location that survives volume mount
-COPY pyproject.toml /pyproject.toml
+COPY backend/pyproject.toml backend/uv.lock backend/uv.toml /
 
 # Put the venv at /app-venv (outside /app) so the volume mount at /app
 # never shadows or permission-conflicts with it in rootless Podman.
 ENV UV_PROJECT_ENVIRONMENT=/app-venv
 
 # Pre-install dependencies into /app-venv
-RUN uv sync --no-cache
+RUN uv sync --frozen --no-cache
 
 # Create non-root user and transfer ownership of both dirs
 RUN useradd -u 1000 -r -s /bin/false -d /app appuser \
