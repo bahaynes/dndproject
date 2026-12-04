@@ -235,6 +235,31 @@ class TestAuthorizeValidation:
         assert r.status_code == 400
         assert "location" not in r.headers
 
+    def test_loopback_redirect_may_use_any_port(self, client, cimd_document):
+        # Claude Code's real document lists port-less loopback URIs and listens on a random port.
+        cimd_document["redirect_uris"] = ["http://localhost/callback", "http://127.0.0.1/callback"]
+        r = client.get("/api/oauth/authorize", params=_authorize_params(), follow_redirects=False)
+        assert r.status_code == 200
+        assert "Claude Code" in r.text
+
+    @pytest.mark.parametrize("sent", [
+        "http://localhost:33418/other",       # path differs
+        "http://127.0.0.2:33418/callback",    # host differs
+        "https://localhost:33418/callback",   # scheme differs
+        "http://localhost:33418/callback?x=1",  # query differs
+    ])
+    def test_loopback_port_leeway_matches_everything_else(self, client, cimd_document, sent):
+        cimd_document["redirect_uris"] = ["http://localhost/callback"]
+        r = client.get("/api/oauth/authorize", params=_authorize_params(redirect_uri=sent), follow_redirects=False)
+        assert r.status_code == 400
+        assert "location" not in r.headers
+
+    def test_https_redirect_port_must_match(self, client, cimd_document):
+        cimd_document["redirect_uris"] = ["https://client.example.com/cb"]
+        r = client.get("/api/oauth/authorize", params=_authorize_params(redirect_uri="https://client.example.com:8443/cb"),
+                       follow_redirects=False)
+        assert r.status_code == 400
+
     def test_plain_http_redirect_to_non_localhost_rejected(self, client, cimd_document):
         cimd_document["redirect_uris"] = ["http://client.example.com/cb"]
         r = client.get(

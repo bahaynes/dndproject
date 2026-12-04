@@ -340,7 +340,7 @@ async def authorize(request: Request, db: Session = Depends(get_db)):
     except cimd.CimdError as exc:
         logger.warning("MCP authorize refused client", extra={"client_id": client_id, "reason": str(exc)})
         return pages.error_page(str(exc))
-    if not redirect_uri or redirect_uri not in (client_row.redirect_uris or []):
+    if not redirect_uri or not cimd.is_registered_redirect_uri(redirect_uri, client_row.redirect_uris or []):
         return pages.error_page("The app's redirect address is not listed in its metadata document.")
     if not cimd.is_allowed_redirect_uri(redirect_uri):
         return pages.error_page("The app's redirect address must be https:// or a localhost address.")

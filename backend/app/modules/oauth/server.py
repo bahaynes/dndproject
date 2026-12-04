@@ -66,7 +66,9 @@ class CimdClient(ClientMixin):
         return scope_string(split_scopes(scope))
 
     def check_redirect_uri(self, redirect_uri):
-        return redirect_uri in self.redirect_uris and cimd.is_allowed_redirect_uri(redirect_uri)
+        return cimd.is_registered_redirect_uri(redirect_uri, self.redirect_uris) and cimd.is_allowed_redirect_uri(
+            redirect_uri
+        )
 
     def check_client_secret(self, client_secret):
         return False
