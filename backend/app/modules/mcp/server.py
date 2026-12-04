@@ -116,6 +116,10 @@ class _AsCaller(httpx2.Auth):
             expires_delta=datetime.timedelta(seconds=CALL_TOKEN_SECONDS),
         )
         request.headers["Authorization"] = f"Bearer {token}"
+        # In-process calls skip the frontend proxy, so they carry its secret themselves.
+        proxy_secret = get_settings().PROXY_SHARED_SECRET
+        if proxy_secret:
+            request.headers["X-Proxy-Secret"] = proxy_secret
         yield request
 
 
