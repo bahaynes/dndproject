@@ -508,3 +508,34 @@ jobs:
               repo: context.repo.repo,
               body: `🚀 **Preview Environment Deployed!**\n\nFrontend: ${process.env.FRONTEND_URL}\nBackend: ${process.env.BACKEND_URL}`
             })
+
+      # Gives the PR a "View deployment" button. All previews share one "preview" environment
+      # (no per-PR environments to pile up); auto_inactive: false keeps other PRs' buttons live.
+      - name: Record preview deployment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.issue.number;
+            const previous = await github.paginate(github.rest.repos.listDeployments, { owner, repo, environment: 'preview' });
+            for (const d of previous.filter(d => d.payload && d.payload.pr === pr)) {
+              await github.rest.repos.createDeploymentStatus({ owner, repo, deployment_id: d.id, state: 'inactive' });
+            }
+            const { data: deployment } = await github.rest.repos.createDeployment({
+              owner, repo,
+              ref: context.payload.pull_request.head.sha,
+              environment: 'preview',
+              transient_environment: true,
+              production_environment: false,
+              auto_merge: false,
+              required_contexts: [],
+              payload: { pr },
+              description: `Preview for PR #${pr}`,
+            });
+            await github.rest.repos.createDeploymentStatus({
+              owner, repo, deployment_id: deployment.id,
+              state: 'success',
+              environment_url: process.env.FRONTEND_URL,
+              auto_inactive: false,
+            });
