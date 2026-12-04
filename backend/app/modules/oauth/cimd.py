@@ -121,6 +121,30 @@ def is_allowed_redirect_uri(uri: str) -> bool:
     return parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "[::1]", "::1")
 
 
+def is_registered_redirect_uri(uri: str, registered: list[str]) -> bool:
+    """Exact match, except that a loopback http redirect may use any port (RFC 8252 section 7.3):
+    native clients such as Claude Code register "http://localhost/callback" and listen on a random port."""
+    if uri in registered:
+        return True
+    try:
+        parsed = urlparse(uri)
+        parsed.port  # noqa: B018  (raises on a malformed port)
+    except ValueError:
+        return False
+    if parsed.scheme != "http" or parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+        return False
+    for candidate in registered:
+        try:
+            other = urlparse(candidate)
+        except ValueError:
+            continue
+        if (other.scheme, other.hostname, other.path, other.query) == (
+            parsed.scheme, parsed.hostname, parsed.path, parsed.query,
+        ):
+            return True
+    return False
+
+
 async def fetch_document(client_id: str) -> dict:
     validate_client_id_url(client_id)
     address = None
