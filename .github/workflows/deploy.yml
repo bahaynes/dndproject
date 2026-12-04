@@ -95,9 +95,11 @@ jobs:
       deployments: write
       pull-requests: write
 
+    # Production only. PR previews get no GitHub environment (they piled up, one per PR, and the
+    # workflow token can't delete them); the preview links are posted as a PR comment instead.
     environment:
-      name: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'production' }}
-      url: ${{ steps.deploy-frontend.outputs.url }}
+      name: ${{ github.event_name != 'pull_request' && 'production' || '' }}
+      url: ${{ github.event_name != 'pull_request' && steps.deploy-frontend.outputs.url || '' }}
 
     steps:
       - name: Checkout repository
