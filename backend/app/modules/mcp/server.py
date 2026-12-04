@@ -1,51 +1,48 @@
 """The MCP resource server at /api/mcp.
 
-An MCPServer (official Python SDK) in stateless streamable-HTTP mode, behind:
-- a gate that answers 401 with ``resource_metadata`` and ``scope`` (so clients can
-  discover the authorization server) and 403 ``insufficient_scope`` for a write
-  tool called with a read-only token (so clients can step up);
-- the SDK's bearer middleware, fed by McpTokenVerifier.
+The REST API is the tool catalog: FastMCP builds one tool per route from FastAPI's OpenAPI schema
+and calls the route in-process as the connected GM, so every route's own auth, validation and
+campaign scoping apply. New routes become tools with no change here. Clients see two tools,
+``search_tools`` and ``call_tool``, and look up the rest on demand.
+
+In front of it, a gate answers 401 with ``resource_metadata`` and ``scope`` (so clients can
+discover the authorization server) and 403 ``insufficient_scope`` when a read-only token calls
+anything but a GET route (so clients can step up).
 
 Nothing lives in process memory between requests: Cloud Run runs several
 instances with two workers each.
 """
+
 import contextlib
 import contextvars
+import datetime
 import json
 import logging
 import re
 from typing import Optional
 
-from mcp.server.auth.middleware.auth_context import get_access_token
-from mcp.server.auth.provider import AccessToken, TokenVerifier
-from mcp.server.auth.settings import AuthSettings
-from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
-from mcp.server.transport_security import TransportSecuritySettings
+import httpx2
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from fastmcp.server.providers.openapi import MCPType, OpenAPITool
+from fastmcp.server.transforms.search import BM25SearchTransform
 from mcp.types import ToolAnnotations
-from sqlalchemy.orm import Session
 from starlette.types import Receive, Scope, Send
 
+from ... import security
 from ...config import get_settings
 from ...database import get_db
-from ..factions import schemas as faction_schemas
-from ..factions import service as faction_service
-from ..items import schemas as item_schemas
-from ..items import service as item_service
-from ..missions import models as mission_models
-from ..missions import schemas as mission_schemas
-from ..missions import service as mission_service
 from ..oauth import models as oauth_models
 from ..oauth.server import active_admin
 from ..oauth.tokens import SCOPE_READ, SCOPE_WRITE, decode_access_token, split_scopes
-from ..sessions import schemas as session_schemas
-from ..sessions import service as session_service
 
 logger = logging.getLogger("app.mcp")
 
 MAX_BODY_BYTES = 4 * 1024 * 1024
-WRITE_TOOLS = {"create_mission", "update_mission", "set_mission_module"}
-MODULE_ID_RE = re.compile(r"oneshot-[a-z0-9][a-z0-9-]{0,98}")  # use fullmatch
+# Login machinery and debug routes are not campaign features; everything else under /api is a tool.
+EXCLUDED_PATHS = re.compile(r"^/api/(auth|oauth|debug|mcp)(/|$)")
+# Lifetime of the app token minted for each in-process API call.
+CALL_TOKEN_SECONDS = 60
 
 
 # ---------------------------------------------------------------------------
@@ -71,12 +68,19 @@ def open_db():
 # Token verification
 # ---------------------------------------------------------------------------
 
-_verified: contextvars.ContextVar[Optional[tuple[str, AccessToken]]] = contextvars.ContextVar(
-    "mcp_verified_token", default=None
-)
+class Caller:
+    """The verified MCP token, reduced to what a tool call needs."""
+
+    def __init__(self, discord_id: str, campaign_id: int, scopes: list[str]):
+        self.discord_id = discord_id
+        self.campaign_id = campaign_id
+        self.scopes = scopes
 
 
-def verify_access_token(token: str) -> Optional[AccessToken]:
+_caller: contextvars.ContextVar[Optional[Caller]] = contextvars.ContextVar("mcp_caller", default=None)
+
+
+def verify_access_token(token: str) -> Optional[Caller]:
     """Signature, iss, aud, exp; then the grant must be live and the user still an active GM."""
     claims = decode_access_token(token)
     if not claims:
@@ -91,228 +95,86 @@ def verify_access_token(token: str) -> Optional[AccessToken]:
             return None
         if grant.user_id != user_id or grant.campaign_id != claims.get("campaign_id"):
             return None
-        if active_admin(db, user_id, grant.campaign_id) is None:
+        user = active_admin(db, user_id, grant.campaign_id)
+        if user is None:
             return None
-    return AccessToken(
-        token=token,
-        client_id=claims["client_id"],
-        scopes=split_scopes(claims.get("scope")),
-        expires_at=int(claims["exp"]),
-        resource=claims["aud"],
-        subject=claims["sub"],
-        claims={"user_id": user_id, "campaign_id": grant.campaign_id, "grant_id": grant.id, "iss": claims["iss"]},
-    )
+        return Caller(user.discord_id, grant.campaign_id, split_scopes(claims.get("scope")))
 
 
-class McpTokenVerifier(TokenVerifier):
-    async def verify_token(self, token: str) -> Optional[AccessToken]:
-        cached = _verified.get()
-        if cached and cached[0] == token:
-            return cached[1]
-        return verify_access_token(token)
+class _AsCaller(httpx2.Auth):
+    """Signs each in-process API call as the connected GM with a short-lived campaign token,
+    the same kind /api/auth issues, so the route's own checks decide what is allowed."""
+
+    def auth_flow(self, request):
+        caller = _caller.get()
+        if caller is None:
+            raise ToolError("Not authenticated.")
+        if request.method != "GET" and SCOPE_WRITE not in caller.scopes:
+            raise ToolError(f"This call needs the {SCOPE_WRITE} scope.")
+        token = security.create_access_token(
+            {"sub": caller.discord_id, "campaign_id": caller.campaign_id, "role": "admin", "via": "mcp"},
+            expires_delta=datetime.timedelta(seconds=CALL_TOKEN_SECONDS),
+        )
+        request.headers["Authorization"] = f"Bearer {token}"
+        yield request
 
 
 # ---------------------------------------------------------------------------
-# Tool context
+# Tools: the REST API
 # ---------------------------------------------------------------------------
 
-def _principal(require_write: bool = False) -> tuple[int, int]:
-    """(user_id, campaign_id) of the caller. Scope is checked here too, not only at the gate."""
-    token = get_access_token()
-    if token is None or not token.claims:
-        raise ToolError("Not authenticated.")
-    if require_write and SCOPE_WRITE not in token.scopes:
-        raise ToolError(f"This tool needs the {SCOPE_WRITE} scope.")
-    return token.claims["user_id"], token.claims["campaign_id"]
+# Names of the tools that change data (every route but GET), filled when the server is built.
+write_tools: set[str] = set()
 
 
-def _write_context(db: Session) -> int:
-    """Re-checks in the database that the caller is still a GM. Returns the campaign id."""
-    user_id, campaign_id = _principal(require_write=True)
-    if active_admin(db, user_id, campaign_id) is None:
-        raise ToolError("You are no longer a GM of this campaign.")
-    return campaign_id
+def _route_type(route, default):
+    if not route.path.startswith("/api/") or EXCLUDED_PATHS.match(route.path):
+        return MCPType.EXCLUDE
+    content = route.request_body.content_schema if route.request_body else {}
+    if any(kind.startswith("multipart/") for kind in content):
+        return MCPType.EXCLUDE  # file uploads: an MCP call can't carry the file
+    return MCPType.TOOL
 
 
-def _mission_out(mission) -> dict:
-    return mission_schemas.Mission.model_validate(mission).model_dump(mode="json")
-
-
-def _campaign_mission(db: Session, mission_id: int, campaign_id: int):
-    mission = mission_service.get_mission(db, mission_id, campaign_id=campaign_id)
-    if mission is None:
-        raise ToolError(f"Mission {mission_id} not found.")
-    return mission
-
-
-def _check_prerequisite(db: Session, prerequisite_id: Optional[int], campaign_id: int, mission_id: Optional[int] = None):
-    if prerequisite_id is None:
+def _annotate(route, component) -> None:
+    if not isinstance(component, OpenAPITool):
         return
-    if prerequisite_id == mission_id:
-        raise ToolError("A mission can't be its own prerequisite.")
-    _campaign_mission(db, prerequisite_id, campaign_id)
+    reads = route.method == "GET"
+    component.annotations = ToolAnnotations(
+        readOnlyHint=reads, destructiveHint=route.method == "DELETE", openWorldHint=False,
+    )
+    if not reads:
+        write_tools.add(component.name)
 
 
-def _check_module_id(module_id: Optional[str]) -> Optional[str]:
-    if module_id is None or module_id == "":
-        return None
-    if not MODULE_ID_RE.fullmatch(module_id):
-        raise ToolError("module_id must look like 'oneshot-<slug>' (lowercase letters, digits, hyphens).")
-    return module_id
+def _tool_names(app) -> dict[str, str]:
+    """operationId -> the route's function name (FastAPI's default id is "<name>_api_<path>_<method>")."""
+    return {
+        op["operationId"]: op["operationId"].split("_api_")[0]
+        for methods in app.openapi()["paths"].values()
+        for op in methods.values()
+        if "_api_" in op.get("operationId", "")
+    }
 
 
-def _rewards_of(mission) -> list:
-    return [
-        mission_schemas.MissionRewardCreate(
-            item_id=r.item_id, gold=r.gold, xp=r.xp, is_hidden=r.is_hidden, hint=r.hint
-        )
-        for r in mission.rewards
-    ]
-
-
-# ---------------------------------------------------------------------------
-# Tools
-# ---------------------------------------------------------------------------
-
-mcp = MCPServer(
-    name="westmarches",
-    title="West Marches campaign board",
-    instructions=(
-        "Tools for one West Marches campaign board (the campaign chosen when this connection was approved). "
-        "Missions you create are always hidden from players; a GM publishes them on the site."
-    ),
-)
-
-_READ = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
-
-
-@mcp.tool(annotations=_READ)
-def list_missions(status: Optional[str] = None, include_retired: bool = False) -> list[dict]:
-    """List the campaign's missions, hidden ones included. Optionally filter by status
-    (e.g. "Available", "In-Progress", "Completed")."""
-    _, campaign_id = _principal()
-    with open_db() as db:
-        missions = mission_service.get_missions(
-            db, campaign_id=campaign_id, limit=500, include_retired=include_retired, include_hidden=True,
-            status=status or None,
-        )
-        return [_mission_out(m) for m in missions]
-
-
-@mcp.tool(annotations=_READ)
-def get_mission(mission_id: int) -> dict:
-    """Get one mission with its rewards, signed-up characters and Foundry module link."""
-    _, campaign_id = _principal()
-    with open_db() as db:
-        return _mission_out(_campaign_mission(db, mission_id, campaign_id))
-
-
-@mcp.tool(annotations=_READ)
-def list_sessions(upcoming_only: bool = False) -> list[dict]:
-    """List game sessions with the characters signed up for each."""
-    _, campaign_id = _principal()
-    with open_db() as db:
-        sessions = session_service.get_game_sessions(db, campaign_id=campaign_id, limit=500, upcoming_only=upcoming_only)
-        return [session_schemas.GameSession.model_validate(s).model_dump(mode="json") for s in sessions]
-
-
-@mcp.tool(annotations=_READ)
-def list_items() -> list[dict]:
-    """List the campaign's item catalogue."""
-    _, campaign_id = _principal()
-    with open_db() as db:
-        return [item_schemas.Item.model_validate(i).model_dump(mode="json")
-                for i in item_service.get_items(db, campaign_id=campaign_id, limit=1000)]
-
-
-@mcp.tool(annotations=_READ)
-def list_factions() -> list[dict]:
-    """List factions with their reputation level and recent reputation events."""
-    _, campaign_id = _principal()
-    with open_db() as db:
-        return [faction_schemas.FactionReputation.model_validate(f).model_dump(mode="json")
-                for f in faction_service.get_all_reputations(db, campaign_id)]
-
-
-@mcp.tool(annotations=_WRITE)
-def create_mission(
-    name: str,
-    description: Optional[str] = None,
-    tier: Optional[str] = None,
-    region: Optional[str] = None,
-    cooldown_days: int = 7,
-    prerequisite_id: Optional[int] = None,
-    foundry_module: Optional[str] = None,
-) -> dict:
-    """Draft a new mission. It is always created hidden from players; a GM publishes it on the site.
-    foundry_module optionally links the Foundry one-shot that runs it (e.g. "oneshot-gilded-moth")."""
-    with open_db() as db:
-        campaign_id = _write_context(db)
-        _check_prerequisite(db, prerequisite_id, campaign_id)
-        module_id = _check_module_id(foundry_module)
-        payload = mission_schemas.MissionCreate(
-            name=name,
-            description=description,
-            tier=tier,
-            region=region,
-            cooldown_days=cooldown_days,
-            prerequisite_id=prerequisite_id,
-            is_discoverable=False,  # forced hidden
-            is_retired=False,
-            foundry_module=module_id,
-        )
-        mission = mission_service.create_mission(db, payload, campaign_id=campaign_id)
-        logger.info("MCP created mission", extra={"mission_id": mission.id, "campaign_id": campaign_id})
-        return _mission_out(mission)
-
-
-@mcp.tool(annotations=_WRITE)
-def update_mission(
-    mission_id: int,
-    name: Optional[str] = None,
-    description: Optional[str] = None,
-    tier: Optional[str] = None,
-    region: Optional[str] = None,
-    cooldown_days: Optional[int] = None,
-    prerequisite_id: Optional[int] = None,
-) -> dict:
-    """Edit a mission's text and details. Fields left out keep their value. Visibility, status,
-    retirement and rewards can't be changed here; a GM does that on the site."""
-    with open_db() as db:
-        campaign_id = _write_context(db)
-        mission = _campaign_mission(db, mission_id, campaign_id)
-        new_prereq = prerequisite_id if prerequisite_id is not None else mission.prerequisite_id
-        if prerequisite_id is not None:
-            _check_prerequisite(db, prerequisite_id, campaign_id, mission_id=mission.id)
-        payload = mission_schemas.MissionCreate(
-            name=name if name is not None else mission.name,
-            description=description if description is not None else mission.description,
-            status=mission.status,
-            tier=tier if tier is not None else mission.tier,
-            region=region if region is not None else mission.region,
-            last_run_date=mission.last_run_date,
-            cooldown_days=cooldown_days if cooldown_days is not None else mission.cooldown_days,
-            is_retired=mission.is_retired,
-            is_discoverable=mission.is_discoverable,  # passed through: the service copies it
-            prerequisite_id=new_prereq,
-            rewards=_rewards_of(mission),  # passed through: the service replaces rewards
-        )
-        mission = mission_service.update_mission(db, mission, payload)
-        return _mission_out(mission)
-
-
-@mcp.tool(annotations=_WRITE)
-def set_mission_module(mission_id: int, module_id: Optional[str] = None) -> dict:
-    """Link a mission to the Foundry one-shot module that runs it ("oneshot-<slug>").
-    Pass no module_id to clear the link."""
-    with open_db() as db:
-        campaign_id = _write_context(db)
-        mission = _campaign_mission(db, mission_id, campaign_id)
-        mission.foundry_module = _check_module_id(module_id)
-        db.commit()
-        db.refresh(mission)
-        return _mission_out(mission)
+def build_server(app) -> FastMCP:
+    write_tools.clear()
+    server = FastMCP.from_fastapi(
+        app,
+        name="westmarches",
+        mcp_names=_tool_names(app),
+        route_map_fn=_route_type,
+        mcp_component_fn=_annotate,
+        httpx_client_kwargs={"auth": _AsCaller()},
+        forward_client_headers=False,
+        instructions=(
+            "The West Marches campaign API for the campaign chosen when this connection was approved, "
+            "acting as its GM. Find a call with search_tools, then run it with call_tool. "
+            "Updates (PUT) replace the whole record: read it first and send every field back."
+        ),
+    )
+    server.add_transform(BM25SearchTransform(max_results=8))
+    return server
 
 
 # ---------------------------------------------------------------------------
@@ -387,6 +249,7 @@ async def _send_json(send: Send, status: int, body: dict, headers: list[tuple[by
 
 
 def _called_tools(body: bytes) -> set[str]:
+    """Tool names a JSON-RPC body calls, looking through the call_tool proxy."""
     try:
         message = json.loads(body)
     except ValueError:
@@ -394,10 +257,15 @@ def _called_tools(body: bytes) -> set[str]:
     messages = message if isinstance(message, list) else [message]
     names = set()
     for m in messages:
-        if isinstance(m, dict) and m.get("method") == "tools/call":
-            params = m.get("params") or {}
-            if isinstance(params, dict) and isinstance(params.get("name"), str):
-                names.add(params["name"])
+        if not (isinstance(m, dict) and m.get("method") == "tools/call"):
+            continue
+        params = m.get("params") or {}
+        if not isinstance(params, dict) or not isinstance(params.get("name"), str):
+            continue
+        names.add(params["name"])
+        arguments = params.get("arguments")
+        if params["name"] == "call_tool" and isinstance(arguments, dict) and isinstance(arguments.get("name"), str):
+            names.add(arguments["name"])
     return names
 
 
@@ -406,29 +274,21 @@ class McpEndpoint:
 
     def __init__(self):
         self._app = None
-        self.verifier = McpTokenVerifier()
+        self._server = None
 
-    def _build(self):
-        settings = get_settings()
-        mcp._token_verifier = self.verifier
-        mcp.settings.auth = AuthSettings(
-            issuer_url=settings.public_origin,
-            resource_server_url=settings.mcp_resource_url,
-            required_scopes=[SCOPE_READ],
-            validate_token_resource=True,
-        )
-        return mcp.streamable_http_app(
-            streamable_http_path="/api/mcp",
+    @contextlib.asynccontextmanager
+    async def run(self, app):
+        # The catalog is built once per process (routes don't change); its HTTP app once per startup.
+        if self._server is None:
+            self._server = build_server(app)
+        self._app = self._server.http_app(
+            path="/api/mcp",
             stateless_http=True,
             json_response=True,
             # Host/Origin are checked in __call__ (host_allowed / origin_allowed) instead.
-            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+            host_origin_protection=False,
         )
-
-    @contextlib.asynccontextmanager
-    async def run(self):
-        self._app = self._build()
-        async with mcp.session_manager.run():
+        async with self._app.lifespan(self._app):
             yield
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -450,8 +310,8 @@ class McpEndpoint:
 
         auth = headers.get(b"authorization", "")
         token = auth[7:].strip() if auth[:7].lower() == "bearer " else ""
-        access = verify_access_token(token) if token else None
-        if access is None:
+        caller = verify_access_token(token) if token else None
+        if caller is None:
             await _send_json(
                 send, 401,
                 {"error": "invalid_token", "error_description": "Authentication required"},
@@ -459,7 +319,7 @@ class McpEndpoint:
             )
             return
 
-        # Buffer the body so a write tool called with a read-only token gets a real 403 to step up on.
+        # Buffer the body so a write call with a read-only token gets a real 403 to step up on.
         buffer = bytearray()
         more = True
         while more:
@@ -473,7 +333,7 @@ class McpEndpoint:
                 return
         body = bytes(buffer)
 
-        if SCOPE_WRITE not in access.scopes and _called_tools(body) & WRITE_TOOLS:
+        if SCOPE_WRITE not in caller.scopes and _called_tools(body) & write_tools:
             await _send_json(
                 send, 403,
                 {"error": "insufficient_scope", "error_description": f"Required scope: {SCOPE_WRITE}"},
@@ -492,11 +352,11 @@ class McpEndpoint:
                 return {"type": "http.request", "body": body, "more_body": False}
             return await receive()
 
-        reset = _verified.set((token, access))
+        reset = _caller.set(caller)
         try:
             await self._app(scope, replay, send)
         finally:
-            _verified.reset(reset)
+            _caller.reset(reset)
 
 
 endpoint = McpEndpoint()

@@ -136,16 +136,20 @@ class TestAuthGate:
 
     def test_write_with_read_token_gets_403_insufficient_scope(self, mcp_client, db_session, gm):
         token, _ = _token(db_session, gm, scopes="board:read")
-        r = _rpc(mcp_client, token, "tools/call", {"name": "create_mission", "arguments": {"name": "X"}}, raw=True)
-        assert r.status_code == 403
-        header = r.headers["www-authenticate"]
-        assert 'error="insufficient_scope"' in header
-        assert 'scope="board:read board:write"' in header
+        for params in (
+            {"name": "create_mission", "arguments": {"name": "X"}},
+            {"name": "call_tool", "arguments": {"name": "create_mission", "arguments": {"name": "X"}}},
+        ):
+            r = _rpc(mcp_client, token, "tools/call", params, raw=True)
+            assert r.status_code == 403
+            header = r.headers["www-authenticate"]
+            assert 'error="insufficient_scope"' in header
+            assert 'scope="board:read board:write"' in header
         assert db_session.query(mission_models.Mission).count() == 0
 
-    def test_read_tool_with_read_token_allowed(self, mcp_client, db_session, gm):
+    def test_read_call_with_read_token_allowed(self, mcp_client, db_session, gm):
         token, _ = _token(db_session, gm, scopes="board:read")
-        assert _ok(_call(mcp_client, token, "list_missions")) == []
+        assert _ok(_call(mcp_client, token, "read_missions")) == []
 
     def test_unknown_host_refused(self, db_session, gm):
         token, _ = _token(db_session, gm)
@@ -169,7 +173,7 @@ class TestAuthGate:
 
 
 # ---------------------------------------------------------------------------
-# Tools
+# Tools: the REST API, called in-process as the GM
 # ---------------------------------------------------------------------------
 
 def _mission(db_session, campaign_id, **kw):
@@ -180,136 +184,62 @@ def _mission(db_session, campaign_id, **kw):
     return m
 
 
-class TestReadTools:
-    def test_tools_listed(self, mcp_client, db_session, gm):
+class TestTools:
+    def test_catalog_is_search_and_call(self, mcp_client, db_session, gm):
         token, _ = _token(db_session, gm)
         names = {t["name"] for t in _rpc(mcp_client, token, "tools/list")["result"]["tools"]}
-        assert names == {
-            "list_missions", "get_mission", "list_sessions", "list_items", "list_factions",
-            "create_mission", "update_mission", "set_mission_module",
-        }
+        assert names == {"search_tools", "call_tool"}
 
-    def test_list_missions_is_campaign_scoped_and_includes_hidden(self, mcp_client, db_session, gm, campaign):
+    def test_search_finds_routes_by_function_name(self, mcp_client, db_session, gm):
+        token, _ = _token(db_session, gm)
+        found = _ok(_call(mcp_client, token, "search_tools", query="create card"))
+        assert "create_card" in json.dumps(found)
+
+    def test_login_and_debug_routes_are_not_tools(self, db_session, gm):
+        from app.modules.mcp.server import build_server
+        build_server(app)
+        assert not any(n.startswith(("discord_", "dev_token", "debug_")) for n in mcp_server.write_tools)
+        assert "create_mission" in mcp_server.write_tools
+        assert "read_missions" not in mcp_server.write_tools
+
+    def test_calls_run_as_the_gm_and_stay_in_the_campaign(self, mcp_client, db_session, gm, campaign):
         from app.modules.campaigns import models as campaign_models
         other = campaign_models.Campaign(name="Other", discord_guild_id="other_guild")
         db_session.add(other)
         db_session.commit()
         _mission(db_session, campaign.id, name="Visible")
         _mission(db_session, campaign.id, name="Hidden", is_discoverable=False)
-        _mission(db_session, other.id, name="Elsewhere")
-        token, _ = _token(db_session, gm)
-        names = {m["name"] for m in _ok(_call(mcp_client, token, "list_missions"))}
-        assert names == {"Visible", "Hidden"}
-
-    def test_get_mission_from_other_campaign_not_found(self, mcp_client, db_session, gm):
-        from app.modules.campaigns import models as campaign_models
-        other = campaign_models.Campaign(name="Other", discord_guild_id="other_guild_2")
-        db_session.add(other)
-        db_session.commit()
         foreign = _mission(db_session, other.id, name="Elsewhere")
         token, _ = _token(db_session, gm)
-        result = _call(mcp_client, token, "get_mission", mission_id=foreign.id)
-        assert result["isError"] is True
+        names = {m["name"] for m in _ok(_call(mcp_client, token, "read_missions", include_hidden=True))}
+        assert names == {"Visible", "Hidden"}  # a GM sees hidden missions; other campaigns stay out
+        assert _call(mcp_client, token, "read_mission", mission_id=foreign.id)["isError"] is True
 
-    def test_list_sessions_items_factions_are_campaign_scoped(self, mcp_client, db_session, gm, campaign):
-        from app.modules.campaigns import models as campaign_models
-        from app.modules.factions import models as faction_models
-        from app.modules.items import models as item_models
-        from app.modules.sessions import models as session_models
-        other = campaign_models.Campaign(name="Other", discord_guild_id="other_guild_4")
-        db_session.add(other)
-        db_session.commit()
-        later = datetime.datetime.utcnow() + datetime.timedelta(days=3)
-        for cid, tag in ((campaign.id, "Mine"), (other.id, "Theirs")):
-            db_session.add_all([
-                session_models.GameSession(name=f"{tag} session", session_date=later, campaign_id=cid),
-                item_models.Item(name=f"{tag} item", campaign_id=cid),
-                faction_models.FactionReputation(faction_name=f"{tag} faction", campaign_id=cid),
-            ])
-        db_session.commit()
+    def test_create_via_call_tool_uses_route_validation(self, mcp_client, db_session, gm, campaign):
         token, _ = _token(db_session, gm)
-        assert [s["name"] for s in _ok(_call(mcp_client, token, "list_sessions"))] == ["Mine session"]
-        assert [i["name"] for i in _ok(_call(mcp_client, token, "list_items"))] == ["Mine item"]
-        assert [f["faction_name"] for f in _ok(_call(mcp_client, token, "list_factions"))] == ["Mine faction"]
-
-    def test_filters_apply_before_the_row_limit(self, mcp_client, db_session, gm, campaign):
-        from app.modules.sessions import models as session_models
-        with patch.object(mcp_server.mission_service, "get_missions", wraps=mcp_server.mission_service.get_missions) as spy:
-            _mission(db_session, campaign.id, name="Done", status="Completed")
-            _mission(db_session, campaign.id, name="Open", status="Available")
-            token, _ = _token(db_session, gm)
-            names = [m["name"] for m in _ok(_call(mcp_client, token, "list_missions", status="completed"))]
-        assert names == ["Done"]
-        assert spy.call_args.kwargs["status"] == "completed"
-        past = datetime.datetime.utcnow() - datetime.timedelta(days=3)
-        future = datetime.datetime.utcnow() + datetime.timedelta(days=3)
-        db_session.add_all([
-            session_models.GameSession(name="Past", session_date=past, campaign_id=campaign.id),
-            session_models.GameSession(name="Next", session_date=future, campaign_id=campaign.id),
-            session_models.GameSession(name="Called off", session_date=future, status="Cancelled",
-                                       campaign_id=campaign.id),
-        ])
-        db_session.commit()
-        upcoming = [s["name"] for s in _ok(_call(mcp_client, token, "list_sessions", upcoming_only=True))]
-        assert upcoming == ["Next"]
-
-
-class TestWriteTools:
-    def test_create_mission_is_forced_hidden(self, mcp_client, db_session, gm, campaign, player_auth_headers):
-        token, _ = _token(db_session, gm)
-        created = _ok(_call(mcp_client, token, "create_mission", name="Into the Barrow", tier="Tier 1",
-                            foundry_module="oneshot-into-the-barrow"))
+        created = _ok(_call(mcp_client, token, "call_tool", name="create_mission",
+                            arguments={"name": "Into the Barrow", "is_discoverable": False,
+                                       "foundry_module": "oneshot-into-the-barrow"}))
         assert created["is_discoverable"] is False
         assert created["foundry_module"] == "oneshot-into-the-barrow"
-        # Players can't see it.
-        r = mcp_client.get("/api/missions/", headers=player_auth_headers)
-        assert all(m["name"] != "Into the Barrow" for m in r.json())
-
-    def test_update_mission_keeps_visibility_status_and_rewards(self, mcp_client, db_session, gm, campaign):
-        mission = _mission(db_session, campaign.id, name="Old", status="In-Progress", is_discoverable=True)
-        db_session.add(mission_models.MissionReward(mission_id=mission.id, gold=50))
-        db_session.commit()
-        token, _ = _token(db_session, gm)
-        updated = _ok(_call(mcp_client, token, "update_mission", mission_id=mission.id, name="New",
-                            description="Rewritten"))
-        assert updated["name"] == "New"
-        assert updated["description"] == "Rewritten"
-        assert updated["is_discoverable"] is True
-        assert updated["status"] == "In-Progress"
-        assert [r["gold"] for r in updated["rewards"]] == [50]
-
-    def test_update_mission_rejects_foreign_prerequisite(self, mcp_client, db_session, gm, campaign):
-        from app.modules.campaigns import models as campaign_models
-        other = campaign_models.Campaign(name="Other", discord_guild_id="other_guild_3")
-        db_session.add(other)
-        db_session.commit()
-        foreign = _mission(db_session, other.id)
-        mine = _mission(db_session, campaign.id)
-        token, _ = _token(db_session, gm)
-        result = _call(mcp_client, token, "update_mission", mission_id=mine.id, prerequisite_id=foreign.id)
-        assert result["isError"] is True
-
-    def test_set_mission_module_validates_and_shows_on_mission(self, mcp_client, db_session, gm, campaign,
-                                                               admin_auth_headers):
-        mission = _mission(db_session, campaign.id)
-        token, _ = _token(db_session, gm)
-        bad = _call(mcp_client, token, "set_mission_module", mission_id=mission.id, module_id="../../etc")
+        bad = _call(mcp_client, token, "create_mission", name="X", foundry_module="../../etc")
         assert bad["isError"] is True
-        newline = _call(mcp_client, token, "set_mission_module", mission_id=mission.id, module_id="oneshot-x\n")
-        assert newline["isError"] is True
-        _ok(_call(mcp_client, token, "set_mission_module", mission_id=mission.id, module_id=""))
-        _ok(_call(mcp_client, token, "set_mission_module", mission_id=mission.id, module_id="oneshot-gilded-moth"))
-        r = mcp_client.get(f"/api/missions/{mission.id}", headers=admin_auth_headers)
-        assert r.json()["foundry_module"] == "oneshot-gilded-moth"
-        _ok(_call(mcp_client, token, "set_mission_module", mission_id=mission.id))
-        db_session.refresh(mission)
-        assert mission.foundry_module is None
 
-    def test_update_via_rest_does_not_clear_module(self, mcp_client, db_session, gm, campaign, admin_auth_headers):
-        mission = _mission(db_session, campaign.id, foundry_module="oneshot-x")
-        r = mcp_client.put(f"/api/missions/{mission.id}", json={"name": "Renamed"}, headers=admin_auth_headers)
-        assert r.status_code == 200
-        assert r.json()["foundry_module"] == "oneshot-x"
+    def test_demoted_between_calls_is_refused_by_the_route(self, mcp_client, db_session, gm):
+        # The gate re-checks GM status on every request; the route's own admin check stands behind it.
+        token, _ = _token(db_session, gm)
+        with patch.object(mcp_server, "verify_access_token",
+                          return_value=mcp_server.Caller("someone_else", gm.campaign_id, ["board:read", "board:write"])):
+            result = _call(mcp_client, token, "create_mission", name="X")
+        assert result["isError"] is True
+        assert db_session.query(mission_models.Mission).count() == 0
+
+    def test_landing_page_settings_via_mcp(self, mcp_client, db_session, gm, campaign):
+        token, _ = _token(db_session, gm)
+        current = _ok(_call(mcp_client, token, "get_current_landing_page"))
+        assert "cards" in current
+        card = _ok(_call(mcp_client, token, "create_card", section="places", title="Rattleguard", body="A town."))
+        assert [c["title"] for c in card["cards"]] == ["Rattleguard"]
 
 
 class TestHostCheck:
