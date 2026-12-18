@@ -10,7 +10,9 @@ vi.mock('$lib/api', () => ({
 
 vi.mock('$lib/auth', () => ({
 	auth: {
-		subscribe: (run: (value: { isAuthenticated: boolean; user: { id: number; role: string } }) => void) => {
+		subscribe: (
+			run: (value: { isAuthenticated: boolean; user: { id: number; role: string } }) => void
+		) => {
 			run({ isAuthenticated: true, user: { id: 1, role: 'admin' } });
 			return () => {};
 		}
@@ -36,7 +38,8 @@ describe('Admin Campaign Settings Page', () => {
 					dm_role_id: null,
 					player_role_id: null,
 					bot_connected: false,
-					warning: "The bot isn't in this server, so role names can't be listed. Paste role IDs instead."
+					warning:
+						"The bot isn't in this server, so role names can't be listed. Paste role IDs instead."
 				});
 			}
 			if (method === 'GET' && path === '/campaigns/current/members') {

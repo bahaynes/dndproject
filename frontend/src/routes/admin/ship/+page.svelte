@@ -505,7 +505,7 @@
 							href={botInviteUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="btn btn-outline btn-xs btn-primary"
+							class="btn btn-outline btn-primary btn-xs"
 						>
 							Invite Bot to Discord
 						</a>

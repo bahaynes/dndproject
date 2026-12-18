@@ -348,7 +348,7 @@
 							href={botInviteUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="btn btn-sm btn-outline btn-primary"
+							class="btn btn-outline btn-primary btn-sm"
 						>
 							Invite Bot to Discord
 						</a>
