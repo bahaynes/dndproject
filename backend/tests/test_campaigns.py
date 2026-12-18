@@ -711,3 +711,23 @@ class TestCampaignRoleSettings:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert self_demote_res.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# /api/campaigns/bot-invite-url
+# ---------------------------------------------------------------------------
+
+
+class TestBotInviteUrl:
+    def test_returns_bot_invite_url_when_configured(self, client):
+        with patch("app.modules.campaigns.router.settings.DISCORD_CLIENT_ID", "1234567890"):
+            r = client.get("/api/campaigns/bot-invite-url")
+        assert r.status_code == 200
+        assert r.json() == {
+            "url": "https://discord.com/oauth2/authorize?client_id=1234567890&scope=bot&permissions=0"
+        }
+
+    def test_returns_503_when_client_id_unconfigured(self, client):
+        with patch("app.modules.campaigns.router.settings.DISCORD_CLIENT_ID", ""):
+            r = client.get("/api/campaigns/bot-invite-url")
+        assert r.status_code == 503

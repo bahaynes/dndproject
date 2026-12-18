@@ -34,6 +34,8 @@
 	let dmRoleId = '';
 	let playerRoleId = '';
 	let botConnected = false;
+	let botInviteUrl = '';
+	let copiedBotInvite = false;
 	let rolesWarning = '';
 	let savingRoles = false;
 	let rolesMsg = '';
@@ -85,11 +87,12 @@
 	async function loadSettings() {
 		loading = true;
 		try {
-			const [shipRes, presetsRes, rolesRes, membersRes] = await Promise.all([
+			const [shipRes, presetsRes, rolesRes, membersRes, botInviteRes] = await Promise.all([
 				api('GET', '/ship/'),
 				api('GET', '/admin/presets').catch(() => []),
 				api('GET', '/campaigns/current/discord-roles').catch(() => null),
-				api('GET', '/campaigns/current/members').catch(() => [])
+				api('GET', '/campaigns/current/members').catch(() => []),
+				api('GET', '/campaigns/bot-invite-url').catch(() => null)
 			]);
 			settings = shipRes;
 			editName = settings!.name;
@@ -106,9 +109,23 @@
 				botConnected = Boolean(rolesRes.bot_connected);
 				rolesWarning = rolesRes.warning ?? '';
 			}
+			botInviteUrl = typeof botInviteRes?.url === 'string' ? botInviteRes.url : '';
 			members = Array.isArray(membersRes) ? membersRes : [];
 		} catch (e) {}
 		loading = false;
+	}
+
+	async function copyBotInviteUrl() {
+		if (!botInviteUrl || !navigator?.clipboard) return;
+		try {
+			await navigator.clipboard.writeText(botInviteUrl);
+			copiedBotInvite = true;
+			setTimeout(() => {
+				copiedBotInvite = false;
+			}, 2000);
+		} catch (e) {
+			// Ignore clipboard errors in restricted contexts
+		}
 	}
 
 	async function saveDiscordRoles() {
@@ -467,6 +484,36 @@
 
 			{#if rolesWarning}
 				<div class="alert text-xs alert-warning">{rolesWarning}</div>
+			{/if}
+
+			{#if botInviteUrl}
+				<div
+					class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-base-content/15 bg-base-200/50 p-3 text-xs"
+				>
+					<div class="space-y-0.5">
+						<p class="font-semibold text-base-content">
+							{botConnected ? 'Discord Bot Connected' : 'Optional: Invite the Discord Bot'}
+						</p>
+						<p class="text-base-content/70">
+							{botConnected
+								? 'Share or reuse the invite link to add the bot to another server.'
+								: 'Unlocks role dropdowns here, automatic GM/DM role matching, and co-DM MCP OAuth.'}
+						</p>
+					</div>
+					<div class="flex flex-wrap items-center gap-2">
+						<a
+							href={botInviteUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="btn btn-outline btn-primary btn-xs"
+						>
+							Invite Bot to Discord
+						</a>
+						<button type="button" class="btn btn-ghost btn-xs" on:click={copyBotInviteUrl}>
+							{copiedBotInvite ? 'Copied!' : 'Copy Link'}
+						</button>
+					</div>
+				</div>
 			{/if}
 
 			{#if botConnected}

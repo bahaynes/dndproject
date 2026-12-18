@@ -8,6 +8,7 @@
 	let myCampaigns: any[] = [];
 	let availableCampaigns: any[] = [];
 	let adminGuilds: any[] = [];
+	let botInviteUrl = '';
 	let loading = true;
 	let globalToken = '';
 	let discordToken = '';
@@ -88,7 +89,20 @@
 					},
 					body: JSON.stringify({ discord_token: discordToken })
 				});
-				if (adminRes.ok) adminGuilds = await adminRes.json();
+				if (adminRes.ok) {
+					adminGuilds = await adminRes.json();
+					if (adminGuilds.length > 0) {
+						try {
+							const botRes = await fetch(`${API_BASE_URL}/campaigns/bot-invite-url`);
+							if (botRes.ok) {
+								const botData = await botRes.json();
+								botInviteUrl = typeof botData?.url === 'string' ? botData.url : '';
+							}
+						} catch {
+							// Bot invite link is optional
+						}
+					}
+				}
 			}
 		} catch (e) {
 			console.error(e);
@@ -319,6 +333,27 @@
 						{/if}
 					{/each}
 				</div>
+				{#if botInviteUrl}
+					<div
+						class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded border border-base-content/15 bg-base-200 p-4"
+					>
+						<div>
+							<p class="font-semibold">Optional: Invite the Discord Bot</p>
+							<p class="text-sm text-base-content/60">
+								Not required to run a campaign, but unlocks Discord role dropdowns in Campaign
+								Settings and co-DM MCP OAuth.
+							</p>
+						</div>
+						<a
+							href={botInviteUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="btn btn-outline btn-primary btn-sm"
+						>
+							Invite Bot to Discord
+						</a>
+					</div>
+				{/if}
 			</div>
 		{/if}
 	{/if}
