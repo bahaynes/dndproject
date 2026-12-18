@@ -85,4 +85,45 @@ describe('Campaigns Page', () => {
 			expect(goto).toHaveBeenCalledWith('/dashboard', { replaceState: true });
 		});
 	});
+
+	it('renders the optional Discord bot invite link in the DM setup section', async () => {
+		sessionStorage.setItem('pendingToken', 'global-token');
+		sessionStorage.setItem('pendingDiscordToken', 'discord-token');
+
+		const fetchMock = vi.fn().mockImplementation((url: string) => {
+			if (url.endsWith('/campaigns/mine')) {
+				return Promise.resolve({ ok: true, json: async () => [] });
+			}
+			if (url.endsWith('/campaigns/available')) {
+				return Promise.resolve({ ok: true, json: async () => [] });
+			}
+			if (url.endsWith('/campaigns/discord/guilds')) {
+				return Promise.resolve({
+					ok: true,
+					json: async () => [{ id: 'guild-1', name: 'DM Server' }]
+				});
+			}
+			if (url.endsWith('/campaigns/bot-invite-url')) {
+				return Promise.resolve({
+					ok: true,
+					json: async () => ({
+						url: 'https://discord.com/oauth2/authorize?client_id=999&scope=bot&permissions=0'
+					})
+				});
+			}
+			return Promise.resolve({ ok: false });
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		render(CampaignsPage);
+
+		const inviteLink = await waitFor(() =>
+			screen.getByRole('link', { name: /Invite Bot to Discord/i })
+		);
+		expect(inviteLink).toHaveAttribute(
+			'href',
+			'https://discord.com/oauth2/authorize?client_id=999&scope=bot&permissions=0'
+		);
+		expect(screen.getByText(/Optional: Invite the Discord Bot/i)).toBeInTheDocument();
+	});
 });
